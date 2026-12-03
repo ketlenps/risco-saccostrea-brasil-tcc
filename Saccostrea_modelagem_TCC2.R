@@ -1408,7 +1408,7 @@ mapa_final <- function(r, arquivo, legenda, titulo = NULL, tipo = "continuo",
       g <- g + ggplot2::geom_point(data = infra,
                                    ggplot2::aes(x = lon, y = lat, shape = tipo, colour = classe),
                                    size = 1.7) +
-        ggplot2::scale_colour_manual(name = "Classe da\ninfraestrutura",
+        ggplot2::scale_colour_manual(name = "Risco na\ninfraestrutura",
                                      values = CORES_CLASSE_INFRA, drop = TRUE)
       usadas <- c(usadas, unique(infra$tipo))
     }
@@ -2524,9 +2524,27 @@ if (RODAR_RISCO && !is.null(distancias)) {
 
   etapa("MÓDULO 12 – RISCO POR INFRAESTRUTURA, ESTADO E REGIÃO")
 
-  classificar <- function(a, limiar) {
-    cut(a, breaks = c(-Inf, limiar, limiar + (1 - limiar) / 2, Inf),
-        labels = c("Baixo", "Médio", "Alto"), right = FALSE)
+  # Mesma regra da faixa costeira (Módulo 11), decisão de 03/12/2026:
+  #   Baixo = ambiente não adequado (abaixo do limiar do TSS)
+  #   Médio = adequado, mas com pressão menor que exp(-1)
+  #   Alto  = adequado e com pressão de pelo menos exp(-1)
+  classificar_risco <- function(a, p, limiar) {
+    factor(ifelse(a < limiar, "Baixo", ifelse(p < exp(-1), "Médio", "Alto")),
+           levels = c("Baixo", "Médio", "Alto"))
+  }
+
+  # Pressão no próprio ponto (mesma equação da faixa costeira), pela distância
+  # direta à infraestrutura mais próxima de cada tipo. Assim também há valor
+  # para as estruturas fora da faixa (mar aberto e portos em terra).
+  pressao_no_ponto <- function(pts) {
+    comp <- sapply(names(infra), function(outro) {
+      v <- terra::vect(infra[[outro]], geom = c("lon", "lat"), crs = "EPSG:4326")
+      exp(-(apply(terra::distance(pts, v), 1, min) / 1000) / DECAIMENTO_KM)
+    })
+    comp <- matrix(comp, ncol = length(infra), dimnames = list(NULL, names(infra)))
+    w <- PESOS_PRESSAO[colnames(comp)]
+    w[is.na(w)] <- 1
+    as.vector(comp %*% w) / sum(w)
   }
 
 
@@ -2566,8 +2584,8 @@ if (RODAR_RISCO && !is.null(distancias)) {
 
     d$adeq_usada <- ifelse(is.na(d$adeq_costa), d$adeq_local, d$adeq_costa)
     d$origem <- ifelse(is.na(d$adeq_costa), "local (mar aberto)", "faixa costeira")
-    d$pressao <- terra::extract(pressao, pts)[, 2]
-    d$classe <- classificar(d$adeq_usada, limiar_global)
+    d$pressao <- pressao_no_ponto(pts)
+    d$classe <- classificar_risco(d$adeq_usada, d$pressao, limiar_global)
     d <- cbind(d, estado_mais_proximo(d$lon, d$lat))
     d$tipo <- tipo
     tabela_infra[[tipo]] <- d
@@ -2647,7 +2665,7 @@ if (RODAR_RISCO && !is.null(distancias)) {
   legenda_infra <- function(tipos, com_registros = FALSE, com_densidade = FALSE,
                             com_sem_valor = FALSE) {
     tipos <- intersect(names(formas), tipos)
-    rotulos <- c("Adequabilidade baixa", "Adequabilidade média", "Adequabilidade alta",
+    rotulos <- c("Risco baixo", "Risco médio", "Risco alto",
                  rotulo(tipos))
     pch <- c(rep(21, 3), formas[tipos])
     fundo <- c(cores_classe, rep("white", length(tipos)))
@@ -2680,7 +2698,7 @@ if (RODAR_RISCO && !is.null(distancias)) {
   # Mapa nacional: só os tipos em pontos (portos, plataformas)
   png(file.path(PASTA_FIG, "12_infraestruturas_risco.png"), width = 2400, height = 2600, res = 300)
   terra::plot(adeq, col = PALETA_ADEQ, range = c(0, 1),
-              main = "Infraestruturas por classe de adequabilidade")
+              main = "Infraestruturas por classe de risco")
   terra::lines(contorno, col = "grey35", lwd = 0.4)
   if (!is.null(campos)) terra::lines(campos, col = "purple", lwd = 0.4)
   desenhar_infra(em_pontos)
