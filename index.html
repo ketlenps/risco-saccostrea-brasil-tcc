@@ -4006,8 +4006,9 @@ e^(−d/50 km), em que d é a distância à infraestrutura mais próxima; a
 pressão total é a média dos três tipos, e o risco é a adequabilidade
 multiplicada pela pressão, classificado em baixo, médio e alto. Dentro
 do mesmo bloco, o Módulo 12 classifica cada porto, plataforma e poço
-pela mesma regra da costa (adequabilidade e pressão no ponto) e resume o
-risco por estado e por região.</p>
+pela mesma regra da costa (adequabilidade e pressão no ponto; em mar
+aberto, sem costa a até 10 km, o risco é baixo) e resume o risco por
+estado e por região.</p>
 <div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" tabindex="-1"></a><span class="cf">if</span> (RODAR_RISCO <span class="sc">&amp;&amp;</span> <span class="sc">!</span><span class="fu">is.null</span>(distancias)) {</span>
 <span id="cb25-2"><a href="#cb25-2" tabindex="-1"></a></span>
 <span id="cb25-3"><a href="#cb25-3" tabindex="-1"></a>  <span class="fu">etapa</span>(<span class="st">&quot;MÓDULO 11 – PRESSÃO ANTRÓPICA E RISCO&quot;</span>)</span>
@@ -4127,223 +4128,227 @@ risco por estado e por região.</p>
 <span id="cb25-117"><a href="#cb25-117" tabindex="-1"></a>    d<span class="sc">$</span>origem <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(<span class="fu">is.na</span>(d<span class="sc">$</span>adeq_costa), <span class="st">&quot;local (mar aberto)&quot;</span>, <span class="st">&quot;faixa costeira&quot;</span>)</span>
 <span id="cb25-118"><a href="#cb25-118" tabindex="-1"></a>    d<span class="sc">$</span>pressao <span class="ot">&lt;-</span> <span class="fu">pressao_no_ponto</span>(pts)</span>
 <span id="cb25-119"><a href="#cb25-119" tabindex="-1"></a>    d<span class="sc">$</span>classe <span class="ot">&lt;-</span> <span class="fu">classificar_risco</span>(d<span class="sc">$</span>adeq_usada, d<span class="sc">$</span>pressao, limiar_global)</span>
-<span id="cb25-120"><a href="#cb25-120" tabindex="-1"></a>    d <span class="ot">&lt;-</span> <span class="fu">cbind</span>(d, <span class="fu">estado_mais_proximo</span>(d<span class="sc">$</span>lon, d<span class="sc">$</span>lat))</span>
-<span id="cb25-121"><a href="#cb25-121" tabindex="-1"></a>    d<span class="sc">$</span>tipo <span class="ot">&lt;-</span> tipo</span>
-<span id="cb25-122"><a href="#cb25-122" tabindex="-1"></a>    tabela_infra[[tipo]] <span class="ot">&lt;-</span> d</span>
-<span id="cb25-123"><a href="#cb25-123" tabindex="-1"></a>  }</span>
-<span id="cb25-124"><a href="#cb25-124" tabindex="-1"></a></span>
-<span id="cb25-125"><a href="#cb25-125" tabindex="-1"></a>  tabela_infra <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">unname</span>(tabela_infra))</span>
-<span id="cb25-126"><a href="#cb25-126" tabindex="-1"></a>  tabela_infra <span class="ot">&lt;-</span> tabela_infra[<span class="fu">order</span>(<span class="sc">-</span>tabela_infra<span class="sc">$</span>adeq_usada), ]</span>
-<span id="cb25-127"><a href="#cb25-127" tabindex="-1"></a></span>
-<span id="cb25-128"><a href="#cb25-128" tabindex="-1"></a>  <span class="co"># Valor tirado do mar aberto fora das condições da calibração = pouco confiável</span></span>
-<span id="cb25-129"><a href="#cb25-129" tabindex="-1"></a>  tabela_infra<span class="sc">$</span>confiabilidade <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(</span>
-<span id="cb25-130"><a href="#cb25-130" tabindex="-1"></a>    tabela_infra<span class="sc">$</span>origem <span class="sc">==</span> <span class="st">&quot;local (mar aberto)&quot;</span> <span class="sc">&amp;</span></span>
-<span id="cb25-131"><a href="#cb25-131" tabindex="-1"></a>      <span class="sc">!</span><span class="fu">is.na</span>(tabela_infra<span class="sc">$</span>mess_local) <span class="sc">&amp;</span> tabela_infra<span class="sc">$</span>mess_local <span class="sc">&lt;</span> <span class="dv">0</span>,</span>
-<span id="cb25-132"><a href="#cb25-132" tabindex="-1"></a>    <span class="st">&quot;baixa (extrapolação, MESS &lt; 0)&quot;</span>, <span class="st">&quot;ok&quot;</span></span>
-<span id="cb25-133"><a href="#cb25-133" tabindex="-1"></a>  )</span>
-<span id="cb25-134"><a href="#cb25-134" tabindex="-1"></a></span>
-<span id="cb25-135"><a href="#cb25-135" tabindex="-1"></a>  <span class="co"># --------------------------------------------------------------------------</span></span>
-<span id="cb25-136"><a href="#cb25-136" tabindex="-1"></a>  <span class="co"># 12.2 – Distância ao registro conhecido mais próximo</span></span>
-<span id="cb25-137"><a href="#cb25-137" tabindex="-1"></a>  <span class="co"># --------------------------------------------------------------------------</span></span>
-<span id="cb25-138"><a href="#cb25-138" tabindex="-1"></a>  <span class="co"># Usa todos os registros brasileiros limpos (antes do filtro de 10 km).</span></span>
-<span id="cb25-139"><a href="#cb25-139" tabindex="-1"></a>  <span class="co"># CUIDADO na discussão: estar perto de um registro também reflete onde as</span></span>
-<span id="cb25-140"><a href="#cb25-140" tabindex="-1"></a>  <span class="co"># pessoas procuraram a ostra (esforço de coleta), não só onde ela está.</span></span>
-<span id="cb25-141"><a href="#cb25-141" tabindex="-1"></a></span>
-<span id="cb25-142"><a href="#cb25-142" tabindex="-1"></a>  registros_br <span class="ot">&lt;-</span> oc[oc<span class="sc">$</span>regiao <span class="sc">==</span> <span class="st">&quot;Brasil&quot;</span>, <span class="fu">c</span>(<span class="st">&quot;lon&quot;</span>, <span class="st">&quot;lat&quot;</span>)]</span>
-<span id="cb25-143"><a href="#cb25-143" tabindex="-1"></a>  tabela_infra<span class="sc">$</span>dist_registro_km <span class="ot">&lt;-</span> <span class="cn">NA_real_</span></span>
-<span id="cb25-144"><a href="#cb25-144" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">nrow</span>(registros_br) <span class="sc">&gt;</span> <span class="dv">0</span>) {</span>
-<span id="cb25-145"><a href="#cb25-145" tabindex="-1"></a>    v_registros <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">vect</span>(registros_br, <span class="at">geom =</span> <span class="fu">c</span>(<span class="st">&quot;lon&quot;</span>, <span class="st">&quot;lat&quot;</span>), <span class="at">crs =</span> <span class="st">&quot;EPSG:4326&quot;</span>)</span>
-<span id="cb25-146"><a href="#cb25-146" tabindex="-1"></a>    v_infra <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">vect</span>(tabela_infra[, <span class="fu">c</span>(<span class="st">&quot;lon&quot;</span>, <span class="st">&quot;lat&quot;</span>)], <span class="at">geom =</span> <span class="fu">c</span>(<span class="st">&quot;lon&quot;</span>, <span class="st">&quot;lat&quot;</span>),</span>
-<span id="cb25-147"><a href="#cb25-147" tabindex="-1"></a>                           <span class="at">crs =</span> <span class="st">&quot;EPSG:4326&quot;</span>)</span>
-<span id="cb25-148"><a href="#cb25-148" tabindex="-1"></a>    d_km <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">distance</span>(v_infra, v_registros) <span class="sc">/</span> <span class="dv">1000</span></span>
-<span id="cb25-149"><a href="#cb25-149" tabindex="-1"></a>    tabela_infra<span class="sc">$</span>dist_registro_km <span class="ot">&lt;-</span> <span class="fu">round</span>(<span class="fu">apply</span>(d_km, <span class="dv">1</span>, min), <span class="dv">1</span>)</span>
-<span id="cb25-150"><a href="#cb25-150" tabindex="-1"></a>  }</span>
-<span id="cb25-151"><a href="#cb25-151" tabindex="-1"></a>  tabela_infra<span class="sc">$</span>perto_de_registro <span class="ot">&lt;-</span> <span class="sc">!</span><span class="fu">is.na</span>(tabela_infra<span class="sc">$</span>dist_registro_km) <span class="sc">&amp;</span></span>
-<span id="cb25-152"><a href="#cb25-152" tabindex="-1"></a>    tabela_infra<span class="sc">$</span>dist_registro_km <span class="sc">&lt;=</span> DIST_REGISTRO_KM</span>
-<span id="cb25-153"><a href="#cb25-153" tabindex="-1"></a></span>
-<span id="cb25-154"><a href="#cb25-154" tabindex="-1"></a>  <span class="fu">write.csv</span>(tabela_infra, <span class="fu">file.path</span>(PASTA_TAB, <span class="st">&quot;12_risco_por_infraestrutura.csv&quot;</span>),</span>
-<span id="cb25-155"><a href="#cb25-155" tabindex="-1"></a>            <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb25-156"><a href="#cb25-156" tabindex="-1"></a></span>
-<span id="cb25-157"><a href="#cb25-157" tabindex="-1"></a>  resumo_infra <span class="ot">&lt;-</span> <span class="fu">as.data.frame.matrix</span>(<span class="fu">table</span>(tabela_infra<span class="sc">$</span>tipo, tabela_infra<span class="sc">$</span>classe))</span>
-<span id="cb25-158"><a href="#cb25-158" tabindex="-1"></a>  <span class="fu">write.csv</span>(resumo_infra, <span class="fu">file.path</span>(PASTA_TAB, <span class="st">&quot;12_classes_por_tipo_de_infraestrutura.csv&quot;</span>))</span>
-<span id="cb25-159"><a href="#cb25-159" tabindex="-1"></a>  <span class="fu">print</span>(resumo_infra)</span>
+<span id="cb25-120"><a href="#cb25-120" tabindex="-1"></a>    <span class="co"># Mar aberto (sem faixa costeira em BUFFER_INFRA_KM): risco baixo, porque a</span></span>
+<span id="cb25-121"><a href="#cb25-121" tabindex="-1"></a>    <span class="co"># ostra vive no entremarés e ali não há costa. A adequabilidade do ponto</span></span>
+<span id="cb25-122"><a href="#cb25-122" tabindex="-1"></a>    <span class="co"># (adeq_local) fica na tabela só como informação.</span></span>
+<span id="cb25-123"><a href="#cb25-123" tabindex="-1"></a>    d<span class="sc">$</span>classe[d<span class="sc">$</span>origem <span class="sc">==</span> <span class="st">&quot;local (mar aberto)&quot;</span> <span class="sc">&amp;</span> <span class="sc">!</span><span class="fu">is.na</span>(d<span class="sc">$</span>adeq_usada)] <span class="ot">&lt;-</span> <span class="st">&quot;Baixo&quot;</span></span>
+<span id="cb25-124"><a href="#cb25-124" tabindex="-1"></a>    d <span class="ot">&lt;-</span> <span class="fu">cbind</span>(d, <span class="fu">estado_mais_proximo</span>(d<span class="sc">$</span>lon, d<span class="sc">$</span>lat))</span>
+<span id="cb25-125"><a href="#cb25-125" tabindex="-1"></a>    d<span class="sc">$</span>tipo <span class="ot">&lt;-</span> tipo</span>
+<span id="cb25-126"><a href="#cb25-126" tabindex="-1"></a>    tabela_infra[[tipo]] <span class="ot">&lt;-</span> d</span>
+<span id="cb25-127"><a href="#cb25-127" tabindex="-1"></a>  }</span>
+<span id="cb25-128"><a href="#cb25-128" tabindex="-1"></a></span>
+<span id="cb25-129"><a href="#cb25-129" tabindex="-1"></a>  tabela_infra <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">unname</span>(tabela_infra))</span>
+<span id="cb25-130"><a href="#cb25-130" tabindex="-1"></a>  tabela_infra <span class="ot">&lt;-</span> tabela_infra[<span class="fu">order</span>(<span class="sc">-</span>tabela_infra<span class="sc">$</span>adeq_usada), ]</span>
+<span id="cb25-131"><a href="#cb25-131" tabindex="-1"></a></span>
+<span id="cb25-132"><a href="#cb25-132" tabindex="-1"></a>  <span class="co"># Valor tirado do mar aberto fora das condições da calibração = pouco confiável</span></span>
+<span id="cb25-133"><a href="#cb25-133" tabindex="-1"></a>  tabela_infra<span class="sc">$</span>confiabilidade <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(</span>
+<span id="cb25-134"><a href="#cb25-134" tabindex="-1"></a>    tabela_infra<span class="sc">$</span>origem <span class="sc">==</span> <span class="st">&quot;local (mar aberto)&quot;</span> <span class="sc">&amp;</span></span>
+<span id="cb25-135"><a href="#cb25-135" tabindex="-1"></a>      <span class="sc">!</span><span class="fu">is.na</span>(tabela_infra<span class="sc">$</span>mess_local) <span class="sc">&amp;</span> tabela_infra<span class="sc">$</span>mess_local <span class="sc">&lt;</span> <span class="dv">0</span>,</span>
+<span id="cb25-136"><a href="#cb25-136" tabindex="-1"></a>    <span class="st">&quot;baixa (extrapolação, MESS &lt; 0)&quot;</span>, <span class="st">&quot;ok&quot;</span></span>
+<span id="cb25-137"><a href="#cb25-137" tabindex="-1"></a>  )</span>
+<span id="cb25-138"><a href="#cb25-138" tabindex="-1"></a></span>
+<span id="cb25-139"><a href="#cb25-139" tabindex="-1"></a>  <span class="co"># --------------------------------------------------------------------------</span></span>
+<span id="cb25-140"><a href="#cb25-140" tabindex="-1"></a>  <span class="co"># 12.2 – Distância ao registro conhecido mais próximo</span></span>
+<span id="cb25-141"><a href="#cb25-141" tabindex="-1"></a>  <span class="co"># --------------------------------------------------------------------------</span></span>
+<span id="cb25-142"><a href="#cb25-142" tabindex="-1"></a>  <span class="co"># Usa todos os registros brasileiros limpos (antes do filtro de 10 km).</span></span>
+<span id="cb25-143"><a href="#cb25-143" tabindex="-1"></a>  <span class="co"># CUIDADO na discussão: estar perto de um registro também reflete onde as</span></span>
+<span id="cb25-144"><a href="#cb25-144" tabindex="-1"></a>  <span class="co"># pessoas procuraram a ostra (esforço de coleta), não só onde ela está.</span></span>
+<span id="cb25-145"><a href="#cb25-145" tabindex="-1"></a></span>
+<span id="cb25-146"><a href="#cb25-146" tabindex="-1"></a>  registros_br <span class="ot">&lt;-</span> oc[oc<span class="sc">$</span>regiao <span class="sc">==</span> <span class="st">&quot;Brasil&quot;</span>, <span class="fu">c</span>(<span class="st">&quot;lon&quot;</span>, <span class="st">&quot;lat&quot;</span>)]</span>
+<span id="cb25-147"><a href="#cb25-147" tabindex="-1"></a>  tabela_infra<span class="sc">$</span>dist_registro_km <span class="ot">&lt;-</span> <span class="cn">NA_real_</span></span>
+<span id="cb25-148"><a href="#cb25-148" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">nrow</span>(registros_br) <span class="sc">&gt;</span> <span class="dv">0</span>) {</span>
+<span id="cb25-149"><a href="#cb25-149" tabindex="-1"></a>    v_registros <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">vect</span>(registros_br, <span class="at">geom =</span> <span class="fu">c</span>(<span class="st">&quot;lon&quot;</span>, <span class="st">&quot;lat&quot;</span>), <span class="at">crs =</span> <span class="st">&quot;EPSG:4326&quot;</span>)</span>
+<span id="cb25-150"><a href="#cb25-150" tabindex="-1"></a>    v_infra <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">vect</span>(tabela_infra[, <span class="fu">c</span>(<span class="st">&quot;lon&quot;</span>, <span class="st">&quot;lat&quot;</span>)], <span class="at">geom =</span> <span class="fu">c</span>(<span class="st">&quot;lon&quot;</span>, <span class="st">&quot;lat&quot;</span>),</span>
+<span id="cb25-151"><a href="#cb25-151" tabindex="-1"></a>                           <span class="at">crs =</span> <span class="st">&quot;EPSG:4326&quot;</span>)</span>
+<span id="cb25-152"><a href="#cb25-152" tabindex="-1"></a>    d_km <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">distance</span>(v_infra, v_registros) <span class="sc">/</span> <span class="dv">1000</span></span>
+<span id="cb25-153"><a href="#cb25-153" tabindex="-1"></a>    tabela_infra<span class="sc">$</span>dist_registro_km <span class="ot">&lt;-</span> <span class="fu">round</span>(<span class="fu">apply</span>(d_km, <span class="dv">1</span>, min), <span class="dv">1</span>)</span>
+<span id="cb25-154"><a href="#cb25-154" tabindex="-1"></a>  }</span>
+<span id="cb25-155"><a href="#cb25-155" tabindex="-1"></a>  tabela_infra<span class="sc">$</span>perto_de_registro <span class="ot">&lt;-</span> <span class="sc">!</span><span class="fu">is.na</span>(tabela_infra<span class="sc">$</span>dist_registro_km) <span class="sc">&amp;</span></span>
+<span id="cb25-156"><a href="#cb25-156" tabindex="-1"></a>    tabela_infra<span class="sc">$</span>dist_registro_km <span class="sc">&lt;=</span> DIST_REGISTRO_KM</span>
+<span id="cb25-157"><a href="#cb25-157" tabindex="-1"></a></span>
+<span id="cb25-158"><a href="#cb25-158" tabindex="-1"></a>  <span class="fu">write.csv</span>(tabela_infra, <span class="fu">file.path</span>(PASTA_TAB, <span class="st">&quot;12_risco_por_infraestrutura.csv&quot;</span>),</span>
+<span id="cb25-159"><a href="#cb25-159" tabindex="-1"></a>            <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span>
 <span id="cb25-160"><a href="#cb25-160" tabindex="-1"></a></span>
-<span id="cb25-161"><a href="#cb25-161" tabindex="-1"></a>  perto <span class="ot">&lt;-</span> tabela_infra[tabela_infra<span class="sc">$</span>perto_de_registro, ]</span>
-<span id="cb25-162"><a href="#cb25-162" tabindex="-1"></a>  resumo_perto <span class="ot">&lt;-</span> <span class="fu">as.data.frame.matrix</span>(</span>
-<span id="cb25-163"><a href="#cb25-163" tabindex="-1"></a>    <span class="fu">table</span>(<span class="fu">factor</span>(perto<span class="sc">$</span>tipo, <span class="at">levels =</span> <span class="fu">names</span>(infra)), perto<span class="sc">$</span>classe)</span>
-<span id="cb25-164"><a href="#cb25-164" tabindex="-1"></a>  )</span>
-<span id="cb25-165"><a href="#cb25-165" tabindex="-1"></a>  <span class="fu">write.csv</span>(resumo_perto, <span class="fu">file.path</span>(PASTA_TAB, <span class="st">&quot;12_infraestruturas_perto_de_registros.csv&quot;</span>))</span>
-<span id="cb25-166"><a href="#cb25-166" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">&quot;</span><span class="sc">\n</span><span class="st">Infraestruturas a até&quot;</span>, DIST_REGISTRO_KM, <span class="st">&quot;km de um registro conhecido:</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
-<span id="cb25-167"><a href="#cb25-167" tabindex="-1"></a>  <span class="fu">print</span>(resumo_perto)</span>
-<span id="cb25-168"><a href="#cb25-168" tabindex="-1"></a></span>
-<span id="cb25-169"><a href="#cb25-169" tabindex="-1"></a>  <span class="co"># --------------------------------------------------------------------------</span></span>
-<span id="cb25-170"><a href="#cb25-170" tabindex="-1"></a>  <span class="co"># 12.3 – Mapas das infraestruturas</span></span>
-<span id="cb25-171"><a href="#cb25-171" tabindex="-1"></a>  <span class="co"># --------------------------------------------------------------------------</span></span>
+<span id="cb25-161"><a href="#cb25-161" tabindex="-1"></a>  resumo_infra <span class="ot">&lt;-</span> <span class="fu">as.data.frame.matrix</span>(<span class="fu">table</span>(tabela_infra<span class="sc">$</span>tipo, tabela_infra<span class="sc">$</span>classe))</span>
+<span id="cb25-162"><a href="#cb25-162" tabindex="-1"></a>  <span class="fu">write.csv</span>(resumo_infra, <span class="fu">file.path</span>(PASTA_TAB, <span class="st">&quot;12_classes_por_tipo_de_infraestrutura.csv&quot;</span>))</span>
+<span id="cb25-163"><a href="#cb25-163" tabindex="-1"></a>  <span class="fu">print</span>(resumo_infra)</span>
+<span id="cb25-164"><a href="#cb25-164" tabindex="-1"></a></span>
+<span id="cb25-165"><a href="#cb25-165" tabindex="-1"></a>  perto <span class="ot">&lt;-</span> tabela_infra[tabela_infra<span class="sc">$</span>perto_de_registro, ]</span>
+<span id="cb25-166"><a href="#cb25-166" tabindex="-1"></a>  resumo_perto <span class="ot">&lt;-</span> <span class="fu">as.data.frame.matrix</span>(</span>
+<span id="cb25-167"><a href="#cb25-167" tabindex="-1"></a>    <span class="fu">table</span>(<span class="fu">factor</span>(perto<span class="sc">$</span>tipo, <span class="at">levels =</span> <span class="fu">names</span>(infra)), perto<span class="sc">$</span>classe)</span>
+<span id="cb25-168"><a href="#cb25-168" tabindex="-1"></a>  )</span>
+<span id="cb25-169"><a href="#cb25-169" tabindex="-1"></a>  <span class="fu">write.csv</span>(resumo_perto, <span class="fu">file.path</span>(PASTA_TAB, <span class="st">&quot;12_infraestruturas_perto_de_registros.csv&quot;</span>))</span>
+<span id="cb25-170"><a href="#cb25-170" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">&quot;</span><span class="sc">\n</span><span class="st">Infraestruturas a até&quot;</span>, DIST_REGISTRO_KM, <span class="st">&quot;km de um registro conhecido:</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb25-171"><a href="#cb25-171" tabindex="-1"></a>  <span class="fu">print</span>(resumo_perto)</span>
 <span id="cb25-172"><a href="#cb25-172" tabindex="-1"></a></span>
-<span id="cb25-173"><a href="#cb25-173" tabindex="-1"></a>  campos <span class="ot">&lt;-</span> <span class="cn">NULL</span></span>
-<span id="cb25-174"><a href="#cb25-174" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">file.exists</span>(ARQ_CAMPOS)) {</span>
-<span id="cb25-175"><a href="#cb25-175" tabindex="-1"></a>    campos <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">project</span>(terra<span class="sc">::</span><span class="fu">vect</span>(ARQ_CAMPOS), <span class="st">&quot;EPSG:4326&quot;</span>)</span>
-<span id="cb25-176"><a href="#cb25-176" tabindex="-1"></a>  }</span>
-<span id="cb25-177"><a href="#cb25-177" tabindex="-1"></a></span>
-<span id="cb25-178"><a href="#cb25-178" tabindex="-1"></a>  cores_classe <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">Baixo =</span> <span class="st">&quot;#2c7bb6&quot;</span>, Médio <span class="ot">=</span> <span class="st">&quot;#fdae61&quot;</span>, <span class="at">Alto =</span> <span class="st">&quot;#d7191c&quot;</span>)</span>
-<span id="cb25-179"><a href="#cb25-179" tabindex="-1"></a>  formas <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">portos =</span> <span class="dv">21</span>, <span class="at">plataformas =</span> <span class="dv">24</span>, <span class="at">pocos =</span> <span class="dv">22</span>)</span>
-<span id="cb25-180"><a href="#cb25-180" tabindex="-1"></a>  rotulos_infra <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">portos =</span> <span class="st">&quot;Portos e terminais&quot;</span>, <span class="at">plataformas =</span> <span class="st">&quot;Plataformas&quot;</span>,</span>
-<span id="cb25-181"><a href="#cb25-181" tabindex="-1"></a>                     <span class="at">pocos =</span> <span class="st">&quot;Poços&quot;</span>)</span>
-<span id="cb25-182"><a href="#cb25-182" tabindex="-1"></a>  rotulo <span class="ot">&lt;-</span> <span class="cf">function</span>(tipos) {</span>
-<span id="cb25-183"><a href="#cb25-183" tabindex="-1"></a>    r <span class="ot">&lt;-</span> rotulos_infra[tipos]</span>
-<span id="cb25-184"><a href="#cb25-184" tabindex="-1"></a>    <span class="fu">ifelse</span>(<span class="fu">is.na</span>(r), tipos, r)</span>
-<span id="cb25-185"><a href="#cb25-185" tabindex="-1"></a>  }</span>
-<span id="cb25-186"><a href="#cb25-186" tabindex="-1"></a></span>
-<span id="cb25-187"><a href="#cb25-187" tabindex="-1"></a>  desenhar_infra <span class="ot">&lt;-</span> <span class="cf">function</span>(d, <span class="at">cex =</span> <span class="fl">0.8</span>) {</span>
-<span id="cb25-188"><a href="#cb25-188" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">nrow</span>(d) <span class="sc">==</span> <span class="dv">0</span>) <span class="fu">return</span>(<span class="fu">invisible</span>())</span>
-<span id="cb25-189"><a href="#cb25-189" tabindex="-1"></a>    cor <span class="ot">&lt;-</span> cores_classe[<span class="fu">as.character</span>(d<span class="sc">$</span>classe)]</span>
-<span id="cb25-190"><a href="#cb25-190" tabindex="-1"></a>    cor[<span class="fu">is.na</span>(cor)] <span class="ot">&lt;-</span> <span class="st">&quot;grey60&quot;</span></span>
-<span id="cb25-191"><a href="#cb25-191" tabindex="-1"></a>    forma <span class="ot">&lt;-</span> formas[d<span class="sc">$</span>tipo]</span>
-<span id="cb25-192"><a href="#cb25-192" tabindex="-1"></a>    forma[<span class="fu">is.na</span>(forma)] <span class="ot">&lt;-</span> <span class="dv">23</span></span>
-<span id="cb25-193"><a href="#cb25-193" tabindex="-1"></a>    <span class="fu">points</span>(d<span class="sc">$</span>lon, d<span class="sc">$</span>lat, <span class="at">pch =</span> forma, <span class="at">bg =</span> cor, <span class="at">col =</span> <span class="st">&quot;black&quot;</span>, <span class="at">lwd =</span> <span class="fl">0.3</span>, <span class="at">cex =</span> cex)</span>
-<span id="cb25-194"><a href="#cb25-194" tabindex="-1"></a>  }</span>
-<span id="cb25-195"><a href="#cb25-195" tabindex="-1"></a></span>
-<span id="cb25-196"><a href="#cb25-196" tabindex="-1"></a>  legenda_infra <span class="ot">&lt;-</span> <span class="cf">function</span>(tipos, <span class="at">com_registros =</span> <span class="cn">FALSE</span>, <span class="at">com_densidade =</span> <span class="cn">FALSE</span>,</span>
-<span id="cb25-197"><a href="#cb25-197" tabindex="-1"></a>                            <span class="at">com_sem_valor =</span> <span class="cn">FALSE</span>) {</span>
-<span id="cb25-198"><a href="#cb25-198" tabindex="-1"></a>    tipos <span class="ot">&lt;-</span> <span class="fu">intersect</span>(<span class="fu">names</span>(formas), tipos)</span>
-<span id="cb25-199"><a href="#cb25-199" tabindex="-1"></a>    rotulos <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;Risco baixo&quot;</span>, <span class="st">&quot;Risco médio&quot;</span>, <span class="st">&quot;Risco alto&quot;</span>,</span>
-<span id="cb25-200"><a href="#cb25-200" tabindex="-1"></a>                 <span class="fu">rotulo</span>(tipos))</span>
-<span id="cb25-201"><a href="#cb25-201" tabindex="-1"></a>    pch <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fu">rep</span>(<span class="dv">21</span>, <span class="dv">3</span>), formas[tipos])</span>
-<span id="cb25-202"><a href="#cb25-202" tabindex="-1"></a>    fundo <span class="ot">&lt;-</span> <span class="fu">c</span>(cores_classe, <span class="fu">rep</span>(<span class="st">&quot;white&quot;</span>, <span class="fu">length</span>(tipos)))</span>
-<span id="cb25-203"><a href="#cb25-203" tabindex="-1"></a>    cor <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="st">&quot;black&quot;</span>, <span class="fu">length</span>(rotulos))</span>
-<span id="cb25-204"><a href="#cb25-204" tabindex="-1"></a>    <span class="cf">if</span> (com_sem_valor) {</span>
-<span id="cb25-205"><a href="#cb25-205" tabindex="-1"></a>      rotulos <span class="ot">&lt;-</span> <span class="fu">c</span>(rotulos, <span class="st">&quot;Sem valor (fora da faixa costeira)&quot;</span>)</span>
-<span id="cb25-206"><a href="#cb25-206" tabindex="-1"></a>      pch <span class="ot">&lt;-</span> <span class="fu">c</span>(pch, <span class="dv">21</span>); fundo <span class="ot">&lt;-</span> <span class="fu">c</span>(fundo, <span class="st">&quot;grey60&quot;</span>); cor <span class="ot">&lt;-</span> <span class="fu">c</span>(cor, <span class="st">&quot;black&quot;</span>)</span>
-<span id="cb25-207"><a href="#cb25-207" tabindex="-1"></a>    }</span>
-<span id="cb25-208"><a href="#cb25-208" tabindex="-1"></a>    <span class="cf">if</span> (com_densidade) {</span>
-<span id="cb25-209"><a href="#cb25-209" tabindex="-1"></a>      rotulos <span class="ot">&lt;-</span> <span class="fu">c</span>(rotulos, <span class="fu">paste</span>(<span class="fu">rotulo</span>(INFRA_COMO_DENSIDADE), <span class="at">collapse =</span> <span class="st">&quot;, &quot;</span>))</span>
-<span id="cb25-210"><a href="#cb25-210" tabindex="-1"></a>      pch <span class="ot">&lt;-</span> <span class="fu">c</span>(pch, <span class="dv">20</span>); fundo <span class="ot">&lt;-</span> <span class="fu">c</span>(fundo, <span class="cn">NA</span>); cor <span class="ot">&lt;-</span> <span class="fu">c</span>(cor, <span class="st">&quot;grey30&quot;</span>)</span>
+<span id="cb25-173"><a href="#cb25-173" tabindex="-1"></a>  <span class="co"># --------------------------------------------------------------------------</span></span>
+<span id="cb25-174"><a href="#cb25-174" tabindex="-1"></a>  <span class="co"># 12.3 – Mapas das infraestruturas</span></span>
+<span id="cb25-175"><a href="#cb25-175" tabindex="-1"></a>  <span class="co"># --------------------------------------------------------------------------</span></span>
+<span id="cb25-176"><a href="#cb25-176" tabindex="-1"></a></span>
+<span id="cb25-177"><a href="#cb25-177" tabindex="-1"></a>  campos <span class="ot">&lt;-</span> <span class="cn">NULL</span></span>
+<span id="cb25-178"><a href="#cb25-178" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">file.exists</span>(ARQ_CAMPOS)) {</span>
+<span id="cb25-179"><a href="#cb25-179" tabindex="-1"></a>    campos <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">project</span>(terra<span class="sc">::</span><span class="fu">vect</span>(ARQ_CAMPOS), <span class="st">&quot;EPSG:4326&quot;</span>)</span>
+<span id="cb25-180"><a href="#cb25-180" tabindex="-1"></a>  }</span>
+<span id="cb25-181"><a href="#cb25-181" tabindex="-1"></a></span>
+<span id="cb25-182"><a href="#cb25-182" tabindex="-1"></a>  cores_classe <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">Baixo =</span> <span class="st">&quot;#2c7bb6&quot;</span>, Médio <span class="ot">=</span> <span class="st">&quot;#fdae61&quot;</span>, <span class="at">Alto =</span> <span class="st">&quot;#d7191c&quot;</span>)</span>
+<span id="cb25-183"><a href="#cb25-183" tabindex="-1"></a>  formas <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">portos =</span> <span class="dv">21</span>, <span class="at">plataformas =</span> <span class="dv">24</span>, <span class="at">pocos =</span> <span class="dv">22</span>)</span>
+<span id="cb25-184"><a href="#cb25-184" tabindex="-1"></a>  rotulos_infra <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">portos =</span> <span class="st">&quot;Portos e terminais&quot;</span>, <span class="at">plataformas =</span> <span class="st">&quot;Plataformas&quot;</span>,</span>
+<span id="cb25-185"><a href="#cb25-185" tabindex="-1"></a>                     <span class="at">pocos =</span> <span class="st">&quot;Poços&quot;</span>)</span>
+<span id="cb25-186"><a href="#cb25-186" tabindex="-1"></a>  rotulo <span class="ot">&lt;-</span> <span class="cf">function</span>(tipos) {</span>
+<span id="cb25-187"><a href="#cb25-187" tabindex="-1"></a>    r <span class="ot">&lt;-</span> rotulos_infra[tipos]</span>
+<span id="cb25-188"><a href="#cb25-188" tabindex="-1"></a>    <span class="fu">ifelse</span>(<span class="fu">is.na</span>(r), tipos, r)</span>
+<span id="cb25-189"><a href="#cb25-189" tabindex="-1"></a>  }</span>
+<span id="cb25-190"><a href="#cb25-190" tabindex="-1"></a></span>
+<span id="cb25-191"><a href="#cb25-191" tabindex="-1"></a>  desenhar_infra <span class="ot">&lt;-</span> <span class="cf">function</span>(d, <span class="at">cex =</span> <span class="fl">0.8</span>) {</span>
+<span id="cb25-192"><a href="#cb25-192" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">nrow</span>(d) <span class="sc">==</span> <span class="dv">0</span>) <span class="fu">return</span>(<span class="fu">invisible</span>())</span>
+<span id="cb25-193"><a href="#cb25-193" tabindex="-1"></a>    cor <span class="ot">&lt;-</span> cores_classe[<span class="fu">as.character</span>(d<span class="sc">$</span>classe)]</span>
+<span id="cb25-194"><a href="#cb25-194" tabindex="-1"></a>    cor[<span class="fu">is.na</span>(cor)] <span class="ot">&lt;-</span> <span class="st">&quot;grey60&quot;</span></span>
+<span id="cb25-195"><a href="#cb25-195" tabindex="-1"></a>    forma <span class="ot">&lt;-</span> formas[d<span class="sc">$</span>tipo]</span>
+<span id="cb25-196"><a href="#cb25-196" tabindex="-1"></a>    forma[<span class="fu">is.na</span>(forma)] <span class="ot">&lt;-</span> <span class="dv">23</span></span>
+<span id="cb25-197"><a href="#cb25-197" tabindex="-1"></a>    <span class="fu">points</span>(d<span class="sc">$</span>lon, d<span class="sc">$</span>lat, <span class="at">pch =</span> forma, <span class="at">bg =</span> cor, <span class="at">col =</span> <span class="st">&quot;black&quot;</span>, <span class="at">lwd =</span> <span class="fl">0.3</span>, <span class="at">cex =</span> cex)</span>
+<span id="cb25-198"><a href="#cb25-198" tabindex="-1"></a>  }</span>
+<span id="cb25-199"><a href="#cb25-199" tabindex="-1"></a></span>
+<span id="cb25-200"><a href="#cb25-200" tabindex="-1"></a>  legenda_infra <span class="ot">&lt;-</span> <span class="cf">function</span>(tipos, <span class="at">com_registros =</span> <span class="cn">FALSE</span>, <span class="at">com_densidade =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb25-201"><a href="#cb25-201" tabindex="-1"></a>                            <span class="at">com_sem_valor =</span> <span class="cn">FALSE</span>) {</span>
+<span id="cb25-202"><a href="#cb25-202" tabindex="-1"></a>    tipos <span class="ot">&lt;-</span> <span class="fu">intersect</span>(<span class="fu">names</span>(formas), tipos)</span>
+<span id="cb25-203"><a href="#cb25-203" tabindex="-1"></a>    rotulos <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;Risco baixo&quot;</span>, <span class="st">&quot;Risco médio&quot;</span>, <span class="st">&quot;Risco alto&quot;</span>,</span>
+<span id="cb25-204"><a href="#cb25-204" tabindex="-1"></a>                 <span class="fu">rotulo</span>(tipos))</span>
+<span id="cb25-205"><a href="#cb25-205" tabindex="-1"></a>    pch <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fu">rep</span>(<span class="dv">21</span>, <span class="dv">3</span>), formas[tipos])</span>
+<span id="cb25-206"><a href="#cb25-206" tabindex="-1"></a>    fundo <span class="ot">&lt;-</span> <span class="fu">c</span>(cores_classe, <span class="fu">rep</span>(<span class="st">&quot;white&quot;</span>, <span class="fu">length</span>(tipos)))</span>
+<span id="cb25-207"><a href="#cb25-207" tabindex="-1"></a>    cor <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="st">&quot;black&quot;</span>, <span class="fu">length</span>(rotulos))</span>
+<span id="cb25-208"><a href="#cb25-208" tabindex="-1"></a>    <span class="cf">if</span> (com_sem_valor) {</span>
+<span id="cb25-209"><a href="#cb25-209" tabindex="-1"></a>      rotulos <span class="ot">&lt;-</span> <span class="fu">c</span>(rotulos, <span class="st">&quot;Sem valor (fora da faixa costeira)&quot;</span>)</span>
+<span id="cb25-210"><a href="#cb25-210" tabindex="-1"></a>      pch <span class="ot">&lt;-</span> <span class="fu">c</span>(pch, <span class="dv">21</span>); fundo <span class="ot">&lt;-</span> <span class="fu">c</span>(fundo, <span class="st">&quot;grey60&quot;</span>); cor <span class="ot">&lt;-</span> <span class="fu">c</span>(cor, <span class="st">&quot;black&quot;</span>)</span>
 <span id="cb25-211"><a href="#cb25-211" tabindex="-1"></a>    }</span>
-<span id="cb25-212"><a href="#cb25-212" tabindex="-1"></a>    <span class="cf">if</span> (com_registros) {</span>
-<span id="cb25-213"><a href="#cb25-213" tabindex="-1"></a>      rotulos <span class="ot">&lt;-</span> <span class="fu">c</span>(rotulos, <span class="fu">paste</span>(<span class="st">&quot;Registro de S.&quot;</span>, <span class="fu">sub</span>(<span class="st">&quot;.* &quot;</span>, <span class="st">&quot;&quot;</span>, ESPECIE)))</span>
-<span id="cb25-214"><a href="#cb25-214" tabindex="-1"></a>      pch <span class="ot">&lt;-</span> <span class="fu">c</span>(pch, <span class="dv">8</span>); fundo <span class="ot">&lt;-</span> <span class="fu">c</span>(fundo, <span class="cn">NA</span>); cor <span class="ot">&lt;-</span> <span class="fu">c</span>(cor, <span class="st">&quot;black&quot;</span>)</span>
+<span id="cb25-212"><a href="#cb25-212" tabindex="-1"></a>    <span class="cf">if</span> (com_densidade) {</span>
+<span id="cb25-213"><a href="#cb25-213" tabindex="-1"></a>      rotulos <span class="ot">&lt;-</span> <span class="fu">c</span>(rotulos, <span class="fu">paste</span>(<span class="fu">rotulo</span>(INFRA_COMO_DENSIDADE), <span class="at">collapse =</span> <span class="st">&quot;, &quot;</span>))</span>
+<span id="cb25-214"><a href="#cb25-214" tabindex="-1"></a>      pch <span class="ot">&lt;-</span> <span class="fu">c</span>(pch, <span class="dv">20</span>); fundo <span class="ot">&lt;-</span> <span class="fu">c</span>(fundo, <span class="cn">NA</span>); cor <span class="ot">&lt;-</span> <span class="fu">c</span>(cor, <span class="st">&quot;grey30&quot;</span>)</span>
 <span id="cb25-215"><a href="#cb25-215" tabindex="-1"></a>    }</span>
-<span id="cb25-216"><a href="#cb25-216" tabindex="-1"></a>    <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.null</span>(campos)) {</span>
-<span id="cb25-217"><a href="#cb25-217" tabindex="-1"></a>      rotulos <span class="ot">&lt;-</span> <span class="fu">c</span>(rotulos, <span class="st">&quot;Campo de produção (ANP)&quot;</span>)</span>
-<span id="cb25-218"><a href="#cb25-218" tabindex="-1"></a>      pch <span class="ot">&lt;-</span> <span class="fu">c</span>(pch, <span class="dv">0</span>); fundo <span class="ot">&lt;-</span> <span class="fu">c</span>(fundo, <span class="cn">NA</span>); cor <span class="ot">&lt;-</span> <span class="fu">c</span>(cor, <span class="st">&quot;purple&quot;</span>)</span>
+<span id="cb25-216"><a href="#cb25-216" tabindex="-1"></a>    <span class="cf">if</span> (com_registros) {</span>
+<span id="cb25-217"><a href="#cb25-217" tabindex="-1"></a>      rotulos <span class="ot">&lt;-</span> <span class="fu">c</span>(rotulos, <span class="fu">paste</span>(<span class="st">&quot;Registro de S.&quot;</span>, <span class="fu">sub</span>(<span class="st">&quot;.* &quot;</span>, <span class="st">&quot;&quot;</span>, ESPECIE)))</span>
+<span id="cb25-218"><a href="#cb25-218" tabindex="-1"></a>      pch <span class="ot">&lt;-</span> <span class="fu">c</span>(pch, <span class="dv">8</span>); fundo <span class="ot">&lt;-</span> <span class="fu">c</span>(fundo, <span class="cn">NA</span>); cor <span class="ot">&lt;-</span> <span class="fu">c</span>(cor, <span class="st">&quot;black&quot;</span>)</span>
 <span id="cb25-219"><a href="#cb25-219" tabindex="-1"></a>    }</span>
-<span id="cb25-220"><a href="#cb25-220" tabindex="-1"></a>    <span class="co"># terra::add_legend respeita a área do mapa (o legend() comum fica cortado)</span></span>
-<span id="cb25-221"><a href="#cb25-221" tabindex="-1"></a>    terra<span class="sc">::</span><span class="fu">add_legend</span>(<span class="st">&quot;topright&quot;</span>, <span class="at">legend =</span> rotulos, <span class="at">pch =</span> pch, <span class="at">pt.bg =</span> fundo,</span>
-<span id="cb25-222"><a href="#cb25-222" tabindex="-1"></a>                      <span class="at">col =</span> cor, <span class="at">cex =</span> <span class="fl">0.7</span>, <span class="at">inset =</span> <span class="fl">0.02</span>, <span class="at">bg =</span> <span class="st">&quot;white&quot;</span>,</span>
-<span id="cb25-223"><a href="#cb25-223" tabindex="-1"></a>                      <span class="at">box.col =</span> <span class="st">&quot;grey60&quot;</span>)</span>
-<span id="cb25-224"><a href="#cb25-224" tabindex="-1"></a>  }</span>
-<span id="cb25-225"><a href="#cb25-225" tabindex="-1"></a></span>
-<span id="cb25-226"><a href="#cb25-226" tabindex="-1"></a>  em_pontos <span class="ot">&lt;-</span> tabela_infra[<span class="sc">!</span>tabela_infra<span class="sc">$</span>tipo <span class="sc">%in%</span> INFRA_COMO_DENSIDADE, ]</span>
-<span id="cb25-227"><a href="#cb25-227" tabindex="-1"></a>  em_densidade <span class="ot">&lt;-</span> tabela_infra[tabela_infra<span class="sc">$</span>tipo <span class="sc">%in%</span> INFRA_COMO_DENSIDADE, ]</span>
-<span id="cb25-228"><a href="#cb25-228" tabindex="-1"></a></span>
-<span id="cb25-229"><a href="#cb25-229" tabindex="-1"></a>  <span class="co"># Mapa nacional: só os tipos em pontos (portos, plataformas)</span></span>
-<span id="cb25-230"><a href="#cb25-230" tabindex="-1"></a>  <span class="fu">png</span>(<span class="fu">file.path</span>(PASTA_FIG, <span class="st">&quot;12_infraestruturas_risco.png&quot;</span>), <span class="at">width =</span> <span class="dv">2400</span>, <span class="at">height =</span> <span class="dv">2600</span>, <span class="at">res =</span> <span class="dv">300</span>)</span>
-<span id="cb25-231"><a href="#cb25-231" tabindex="-1"></a>  terra<span class="sc">::</span><span class="fu">plot</span>(adeq, <span class="at">col =</span> PALETA_ADEQ, <span class="at">range =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>),</span>
-<span id="cb25-232"><a href="#cb25-232" tabindex="-1"></a>              <span class="at">main =</span> <span class="st">&quot;Infraestruturas por classe de risco&quot;</span>)</span>
-<span id="cb25-233"><a href="#cb25-233" tabindex="-1"></a>  terra<span class="sc">::</span><span class="fu">lines</span>(contorno, <span class="at">col =</span> <span class="st">&quot;grey35&quot;</span>, <span class="at">lwd =</span> <span class="fl">0.4</span>)</span>
-<span id="cb25-234"><a href="#cb25-234" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.null</span>(campos)) terra<span class="sc">::</span><span class="fu">lines</span>(campos, <span class="at">col =</span> <span class="st">&quot;purple&quot;</span>, <span class="at">lwd =</span> <span class="fl">0.4</span>)</span>
-<span id="cb25-235"><a href="#cb25-235" tabindex="-1"></a>  <span class="fu">desenhar_infra</span>(em_pontos)</span>
-<span id="cb25-236"><a href="#cb25-236" tabindex="-1"></a>  <span class="fu">legenda_infra</span>(<span class="fu">unique</span>(em_pontos<span class="sc">$</span>tipo), <span class="at">com_sem_valor =</span> <span class="fu">anyNA</span>(em_pontos<span class="sc">$</span>classe))</span>
-<span id="cb25-237"><a href="#cb25-237" tabindex="-1"></a>  <span class="fu">dev.off</span>()</span>
-<span id="cb25-238"><a href="#cb25-238" tabindex="-1"></a></span>
-<span id="cb25-239"><a href="#cb25-239" tabindex="-1"></a>  <span class="co"># Versões para os mapas finais (tipo com nome por extenso, classe como texto)</span></span>
-<span id="cb25-240"><a href="#cb25-240" tabindex="-1"></a>  para_mapa <span class="ot">&lt;-</span> <span class="cf">function</span>(d) {</span>
-<span id="cb25-241"><a href="#cb25-241" tabindex="-1"></a>    <span class="fu">data.frame</span>(<span class="at">lon =</span> d<span class="sc">$</span>lon, <span class="at">lat =</span> d<span class="sc">$</span>lat, <span class="at">tipo =</span> <span class="fu">rotulo</span>(d<span class="sc">$</span>tipo),</span>
-<span id="cb25-242"><a href="#cb25-242" tabindex="-1"></a>               <span class="at">classe =</span> <span class="fu">as.character</span>(d<span class="sc">$</span>classe), <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb25-243"><a href="#cb25-243" tabindex="-1"></a>  }</span>
-<span id="cb25-244"><a href="#cb25-244" tabindex="-1"></a>  <span class="fu">mapa_final</span>(adeq, <span class="st">&quot;10_infraestruturas.png&quot;</span>, <span class="st">&quot;Adequabilidade</span><span class="sc">\n</span><span class="st">ambiental&quot;</span>, <span class="at">limites =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>),</span>
-<span id="cb25-245"><a href="#cb25-245" tabindex="-1"></a>             <span class="at">infra =</span> <span class="fu">para_mapa</span>(em_pontos), <span class="at">campos =</span> campos,</span>
-<span id="cb25-246"><a href="#cb25-246" tabindex="-1"></a>             <span class="at">nota =</span> <span class="st">&quot;Portos e terminais (ANTAQ); plataformas e campos de produção, em roxo (ANP).&quot;</span>)</span>
-<span id="cb25-247"><a href="#cb25-247" tabindex="-1"></a></span>
-<span id="cb25-248"><a href="#cb25-248" tabindex="-1"></a>  <span class="co"># Densidade (poços): nº por célula de RES_DENSIDADE_GRAUS</span></span>
-<span id="cb25-249"><a href="#cb25-249" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">nrow</span>(em_densidade) <span class="sc">&gt;</span> <span class="dv">0</span>) {</span>
-<span id="cb25-250"><a href="#cb25-250" tabindex="-1"></a>    grade_dens <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">rast</span>(terra<span class="sc">::</span><span class="fu">ext</span>(faixa_br), <span class="at">resolution =</span> RES_DENSIDADE_GRAUS,</span>
-<span id="cb25-251"><a href="#cb25-251" tabindex="-1"></a>                              <span class="at">crs =</span> <span class="st">&quot;EPSG:4326&quot;</span>)</span>
-<span id="cb25-252"><a href="#cb25-252" tabindex="-1"></a>    v_dens <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">vect</span>(em_densidade, <span class="at">geom =</span> <span class="fu">c</span>(<span class="st">&quot;lon&quot;</span>, <span class="st">&quot;lat&quot;</span>), <span class="at">crs =</span> <span class="st">&quot;EPSG:4326&quot;</span>)</span>
-<span id="cb25-253"><a href="#cb25-253" tabindex="-1"></a>    densidade <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">rasterize</span>(v_dens, grade_dens, <span class="at">field =</span> <span class="dv">1</span>, <span class="at">fun =</span> <span class="st">&quot;sum&quot;</span>)</span>
-<span id="cb25-254"><a href="#cb25-254" tabindex="-1"></a>    <span class="fu">names</span>(densidade) <span class="ot">&lt;-</span> <span class="st">&quot;n&quot;</span></span>
-<span id="cb25-255"><a href="#cb25-255" tabindex="-1"></a>    terra<span class="sc">::</span><span class="fu">writeRaster</span>(densidade, <span class="fu">file.path</span>(PASTA_RASTER, <span class="st">&quot;densidade_pocos.tif&quot;</span>), <span class="at">overwrite =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb25-256"><a href="#cb25-256" tabindex="-1"></a></span>
-<span id="cb25-257"><a href="#cb25-257" tabindex="-1"></a>    <span class="fu">png</span>(<span class="fu">file.path</span>(PASTA_FIG, <span class="st">&quot;12_densidade_pocos.png&quot;</span>), <span class="at">width =</span> <span class="dv">2400</span>, <span class="at">height =</span> <span class="dv">2600</span>, <span class="at">res =</span> <span class="dv">300</span>)</span>
-<span id="cb25-258"><a href="#cb25-258" tabindex="-1"></a>    terra<span class="sc">::</span><span class="fu">plot</span>(densidade, <span class="at">col =</span> <span class="fu">hcl.colors</span>(<span class="dv">50</span>, <span class="st">&quot;Blues&quot;</span>, <span class="at">rev =</span> <span class="cn">TRUE</span>),</span>
-<span id="cb25-259"><a href="#cb25-259" tabindex="-1"></a>                <span class="at">main =</span> <span class="fu">paste0</span>(<span class="st">&quot;Densidade de &quot;</span>, <span class="fu">tolower</span>(<span class="fu">paste</span>(<span class="fu">rotulo</span>(INFRA_COMO_DENSIDADE), <span class="at">collapse =</span> <span class="st">&quot;, &quot;</span>)),</span>
-<span id="cb25-260"><a href="#cb25-260" tabindex="-1"></a>                              <span class="st">&quot; (nº por célula de &quot;</span>,</span>
-<span id="cb25-261"><a href="#cb25-261" tabindex="-1"></a>                              <span class="fu">format</span>(RES_DENSIDADE_GRAUS, <span class="at">decimal.mark =</span> <span class="st">&quot;,&quot;</span>), <span class="st">&quot;°)&quot;</span>))</span>
-<span id="cb25-262"><a href="#cb25-262" tabindex="-1"></a>    terra<span class="sc">::</span><span class="fu">lines</span>(contorno, <span class="at">col =</span> <span class="st">&quot;grey35&quot;</span>, <span class="at">lwd =</span> <span class="fl">0.4</span>)</span>
-<span id="cb25-263"><a href="#cb25-263" tabindex="-1"></a>    <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.null</span>(campos)) terra<span class="sc">::</span><span class="fu">lines</span>(campos, <span class="at">col =</span> <span class="st">&quot;purple&quot;</span>, <span class="at">lwd =</span> <span class="fl">0.4</span>)</span>
-<span id="cb25-264"><a href="#cb25-264" tabindex="-1"></a>    <span class="fu">dev.off</span>()</span>
-<span id="cb25-265"><a href="#cb25-265" tabindex="-1"></a>  }</span>
-<span id="cb25-266"><a href="#cb25-266" tabindex="-1"></a></span>
-<span id="cb25-267"><a href="#cb25-267" tabindex="-1"></a>  <span class="co"># Recortes regionais: aqui os poços aparecem como pontos pequenos, sem classe</span></span>
-<span id="cb25-268"><a href="#cb25-268" tabindex="-1"></a>  <span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_len</span>(<span class="fu">nrow</span>(REGIOES_ZOOM))) {</span>
-<span id="cb25-269"><a href="#cb25-269" tabindex="-1"></a>    z <span class="ot">&lt;-</span> REGIOES_ZOOM[i, ]</span>
-<span id="cb25-270"><a href="#cb25-270" tabindex="-1"></a>    caixa <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">ext</span>(z<span class="sc">$</span>lon_min, z<span class="sc">$</span>lon_max, z<span class="sc">$</span>lat_min, z<span class="sc">$</span>lat_max)</span>
-<span id="cb25-271"><a href="#cb25-271" tabindex="-1"></a>    dentro <span class="ot">&lt;-</span> <span class="cf">function</span>(d) {</span>
-<span id="cb25-272"><a href="#cb25-272" tabindex="-1"></a>      d[d<span class="sc">$</span>lon <span class="sc">&gt;=</span> z<span class="sc">$</span>lon_min <span class="sc">&amp;</span> d<span class="sc">$</span>lon <span class="sc">&lt;=</span> z<span class="sc">$</span>lon_max <span class="sc">&amp;</span> d<span class="sc">$</span>lat <span class="sc">&gt;=</span> z<span class="sc">$</span>lat_min <span class="sc">&amp;</span> d<span class="sc">$</span>lat <span class="sc">&lt;=</span> z<span class="sc">$</span>lat_max, ]</span>
-<span id="cb25-273"><a href="#cb25-273" tabindex="-1"></a>    }</span>
-<span id="cb25-274"><a href="#cb25-274" tabindex="-1"></a></span>
-<span id="cb25-275"><a href="#cb25-275" tabindex="-1"></a>    <span class="fu">png</span>(<span class="fu">file.path</span>(PASTA_FIG, <span class="fu">paste0</span>(<span class="st">&quot;12_zoom_&quot;</span>, z<span class="sc">$</span>arquivo, <span class="st">&quot;.png&quot;</span>)),</span>
-<span id="cb25-276"><a href="#cb25-276" tabindex="-1"></a>        <span class="at">width =</span> <span class="dv">2600</span>, <span class="at">height =</span> <span class="dv">2400</span>, <span class="at">res =</span> <span class="dv">300</span>)</span>
-<span id="cb25-277"><a href="#cb25-277" tabindex="-1"></a>    terra<span class="sc">::</span><span class="fu">plot</span>(adeq, <span class="at">col =</span> PALETA_ADEQ, <span class="at">range =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>), <span class="at">ext =</span> caixa, <span class="at">main =</span> z<span class="sc">$</span>titulo)</span>
-<span id="cb25-278"><a href="#cb25-278" tabindex="-1"></a>    terra<span class="sc">::</span><span class="fu">lines</span>(contorno, <span class="at">col =</span> <span class="st">&quot;grey35&quot;</span>, <span class="at">lwd =</span> <span class="fl">0.6</span>)</span>
-<span id="cb25-279"><a href="#cb25-279" tabindex="-1"></a>    <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.null</span>(campos)) terra<span class="sc">::</span><span class="fu">lines</span>(campos, <span class="at">col =</span> <span class="st">&quot;purple&quot;</span>, <span class="at">lwd =</span> <span class="fl">0.6</span>)</span>
-<span id="cb25-280"><a href="#cb25-280" tabindex="-1"></a>    d_dens <span class="ot">&lt;-</span> <span class="fu">dentro</span>(em_densidade)</span>
-<span id="cb25-281"><a href="#cb25-281" tabindex="-1"></a>    <span class="fu">points</span>(d_dens<span class="sc">$</span>lon, d_dens<span class="sc">$</span>lat, <span class="at">pch =</span> <span class="dv">20</span>, <span class="at">cex =</span> <span class="fl">0.25</span>, <span class="at">col =</span> <span class="st">&quot;grey30&quot;</span>)</span>
-<span id="cb25-282"><a href="#cb25-282" tabindex="-1"></a>    d_pts <span class="ot">&lt;-</span> <span class="fu">dentro</span>(em_pontos)</span>
-<span id="cb25-283"><a href="#cb25-283" tabindex="-1"></a>    <span class="fu">desenhar_infra</span>(d_pts, <span class="at">cex =</span> <span class="fl">1.1</span>)</span>
-<span id="cb25-284"><a href="#cb25-284" tabindex="-1"></a>    d_reg <span class="ot">&lt;-</span> <span class="fu">dentro</span>(registros_br)</span>
-<span id="cb25-285"><a href="#cb25-285" tabindex="-1"></a>    <span class="fu">points</span>(d_reg<span class="sc">$</span>lon, d_reg<span class="sc">$</span>lat, <span class="at">pch =</span> <span class="dv">8</span>, <span class="at">cex =</span> <span class="fl">0.9</span>, <span class="at">lwd =</span> <span class="fl">1.2</span>)</span>
-<span id="cb25-286"><a href="#cb25-286" tabindex="-1"></a>    <span class="fu">legenda_infra</span>(<span class="fu">unique</span>(d_pts<span class="sc">$</span>tipo), <span class="at">com_registros =</span> <span class="fu">nrow</span>(d_reg) <span class="sc">&gt;</span> <span class="dv">0</span>,</span>
-<span id="cb25-287"><a href="#cb25-287" tabindex="-1"></a>                  <span class="at">com_densidade =</span> <span class="fu">nrow</span>(d_dens) <span class="sc">&gt;</span> <span class="dv">0</span>,</span>
-<span id="cb25-288"><a href="#cb25-288" tabindex="-1"></a>                  <span class="at">com_sem_valor =</span> <span class="fu">anyNA</span>(d_pts<span class="sc">$</span>classe))</span>
-<span id="cb25-289"><a href="#cb25-289" tabindex="-1"></a>    <span class="fu">dev.off</span>()</span>
-<span id="cb25-290"><a href="#cb25-290" tabindex="-1"></a></span>
-<span id="cb25-291"><a href="#cb25-291" tabindex="-1"></a>    <span class="fu">mapa_final</span>(adeq, <span class="fu">paste0</span>(<span class="st">&quot;11_recorte_&quot;</span>, z<span class="sc">$</span>arquivo, <span class="st">&quot;.png&quot;</span>), <span class="st">&quot;Adequabilidade</span><span class="sc">\n</span><span class="st">ambiental&quot;</span>,</span>
-<span id="cb25-292"><a href="#cb25-292" tabindex="-1"></a>               <span class="at">titulo =</span> z<span class="sc">$</span>titulo, <span class="at">limites =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>),</span>
-<span id="cb25-293"><a href="#cb25-293" tabindex="-1"></a>               <span class="at">registros =</span> d_reg, <span class="at">infra =</span> <span class="fu">para_mapa</span>(d_pts),</span>
-<span id="cb25-294"><a href="#cb25-294" tabindex="-1"></a>               <span class="at">pocos =</span> d_dens[, <span class="fu">c</span>(<span class="st">&quot;lon&quot;</span>, <span class="st">&quot;lat&quot;</span>)], <span class="at">campos =</span> campos,</span>
-<span id="cb25-295"><a href="#cb25-295" tabindex="-1"></a>               <span class="at">extensao =</span> <span class="fu">c</span>(z<span class="sc">$</span>lon_min, z<span class="sc">$</span>lon_max, z<span class="sc">$</span>lat_min, z<span class="sc">$</span>lat_max),</span>
-<span id="cb25-296"><a href="#cb25-296" tabindex="-1"></a>               <span class="at">largura =</span> <span class="fl">8.5</span>, <span class="at">altura =</span> <span class="dv">7</span>, <span class="at">posicao_seta =</span> <span class="st">&quot;tl&quot;</span>,</span>
-<span id="cb25-297"><a href="#cb25-297" tabindex="-1"></a>               <span class="at">nota =</span> <span class="st">&quot;Portos e terminais (ANTAQ); plataformas, poços e campos de produção, em roxo (ANP).&quot;</span>)</span>
-<span id="cb25-298"><a href="#cb25-298" tabindex="-1"></a>  }</span>
-<span id="cb25-299"><a href="#cb25-299" tabindex="-1"></a></span>
-<span id="cb25-300"><a href="#cb25-300" tabindex="-1"></a>  <span class="co"># --------------------------------------------------------------------------</span></span>
-<span id="cb25-301"><a href="#cb25-301" tabindex="-1"></a>  <span class="co"># 12.4 – Estados e regiões</span></span>
-<span id="cb25-302"><a href="#cb25-302" tabindex="-1"></a>  <span class="co"># --------------------------------------------------------------------------</span></span>
+<span id="cb25-220"><a href="#cb25-220" tabindex="-1"></a>    <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.null</span>(campos)) {</span>
+<span id="cb25-221"><a href="#cb25-221" tabindex="-1"></a>      rotulos <span class="ot">&lt;-</span> <span class="fu">c</span>(rotulos, <span class="st">&quot;Campo de produção (ANP)&quot;</span>)</span>
+<span id="cb25-222"><a href="#cb25-222" tabindex="-1"></a>      pch <span class="ot">&lt;-</span> <span class="fu">c</span>(pch, <span class="dv">0</span>); fundo <span class="ot">&lt;-</span> <span class="fu">c</span>(fundo, <span class="cn">NA</span>); cor <span class="ot">&lt;-</span> <span class="fu">c</span>(cor, <span class="st">&quot;purple&quot;</span>)</span>
+<span id="cb25-223"><a href="#cb25-223" tabindex="-1"></a>    }</span>
+<span id="cb25-224"><a href="#cb25-224" tabindex="-1"></a>    <span class="co"># terra::add_legend respeita a área do mapa (o legend() comum fica cortado)</span></span>
+<span id="cb25-225"><a href="#cb25-225" tabindex="-1"></a>    terra<span class="sc">::</span><span class="fu">add_legend</span>(<span class="st">&quot;topright&quot;</span>, <span class="at">legend =</span> rotulos, <span class="at">pch =</span> pch, <span class="at">pt.bg =</span> fundo,</span>
+<span id="cb25-226"><a href="#cb25-226" tabindex="-1"></a>                      <span class="at">col =</span> cor, <span class="at">cex =</span> <span class="fl">0.7</span>, <span class="at">inset =</span> <span class="fl">0.02</span>, <span class="at">bg =</span> <span class="st">&quot;white&quot;</span>,</span>
+<span id="cb25-227"><a href="#cb25-227" tabindex="-1"></a>                      <span class="at">box.col =</span> <span class="st">&quot;grey60&quot;</span>)</span>
+<span id="cb25-228"><a href="#cb25-228" tabindex="-1"></a>  }</span>
+<span id="cb25-229"><a href="#cb25-229" tabindex="-1"></a></span>
+<span id="cb25-230"><a href="#cb25-230" tabindex="-1"></a>  em_pontos <span class="ot">&lt;-</span> tabela_infra[<span class="sc">!</span>tabela_infra<span class="sc">$</span>tipo <span class="sc">%in%</span> INFRA_COMO_DENSIDADE, ]</span>
+<span id="cb25-231"><a href="#cb25-231" tabindex="-1"></a>  em_densidade <span class="ot">&lt;-</span> tabela_infra[tabela_infra<span class="sc">$</span>tipo <span class="sc">%in%</span> INFRA_COMO_DENSIDADE, ]</span>
+<span id="cb25-232"><a href="#cb25-232" tabindex="-1"></a></span>
+<span id="cb25-233"><a href="#cb25-233" tabindex="-1"></a>  <span class="co"># Mapa nacional: só os tipos em pontos (portos, plataformas)</span></span>
+<span id="cb25-234"><a href="#cb25-234" tabindex="-1"></a>  <span class="fu">png</span>(<span class="fu">file.path</span>(PASTA_FIG, <span class="st">&quot;12_infraestruturas_risco.png&quot;</span>), <span class="at">width =</span> <span class="dv">2400</span>, <span class="at">height =</span> <span class="dv">2600</span>, <span class="at">res =</span> <span class="dv">300</span>)</span>
+<span id="cb25-235"><a href="#cb25-235" tabindex="-1"></a>  terra<span class="sc">::</span><span class="fu">plot</span>(adeq, <span class="at">col =</span> PALETA_ADEQ, <span class="at">range =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>),</span>
+<span id="cb25-236"><a href="#cb25-236" tabindex="-1"></a>              <span class="at">main =</span> <span class="st">&quot;Infraestruturas por classe de risco&quot;</span>)</span>
+<span id="cb25-237"><a href="#cb25-237" tabindex="-1"></a>  terra<span class="sc">::</span><span class="fu">lines</span>(contorno, <span class="at">col =</span> <span class="st">&quot;grey35&quot;</span>, <span class="at">lwd =</span> <span class="fl">0.4</span>)</span>
+<span id="cb25-238"><a href="#cb25-238" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.null</span>(campos)) terra<span class="sc">::</span><span class="fu">lines</span>(campos, <span class="at">col =</span> <span class="st">&quot;purple&quot;</span>, <span class="at">lwd =</span> <span class="fl">0.4</span>)</span>
+<span id="cb25-239"><a href="#cb25-239" tabindex="-1"></a>  <span class="fu">desenhar_infra</span>(em_pontos)</span>
+<span id="cb25-240"><a href="#cb25-240" tabindex="-1"></a>  <span class="fu">legenda_infra</span>(<span class="fu">unique</span>(em_pontos<span class="sc">$</span>tipo), <span class="at">com_sem_valor =</span> <span class="fu">anyNA</span>(em_pontos<span class="sc">$</span>classe))</span>
+<span id="cb25-241"><a href="#cb25-241" tabindex="-1"></a>  <span class="fu">dev.off</span>()</span>
+<span id="cb25-242"><a href="#cb25-242" tabindex="-1"></a></span>
+<span id="cb25-243"><a href="#cb25-243" tabindex="-1"></a>  <span class="co"># Versões para os mapas finais (tipo com nome por extenso, classe como texto)</span></span>
+<span id="cb25-244"><a href="#cb25-244" tabindex="-1"></a>  para_mapa <span class="ot">&lt;-</span> <span class="cf">function</span>(d) {</span>
+<span id="cb25-245"><a href="#cb25-245" tabindex="-1"></a>    <span class="fu">data.frame</span>(<span class="at">lon =</span> d<span class="sc">$</span>lon, <span class="at">lat =</span> d<span class="sc">$</span>lat, <span class="at">tipo =</span> <span class="fu">rotulo</span>(d<span class="sc">$</span>tipo),</span>
+<span id="cb25-246"><a href="#cb25-246" tabindex="-1"></a>               <span class="at">classe =</span> <span class="fu">as.character</span>(d<span class="sc">$</span>classe), <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb25-247"><a href="#cb25-247" tabindex="-1"></a>  }</span>
+<span id="cb25-248"><a href="#cb25-248" tabindex="-1"></a>  <span class="fu">mapa_final</span>(adeq, <span class="st">&quot;10_infraestruturas.png&quot;</span>, <span class="st">&quot;Adequabilidade</span><span class="sc">\n</span><span class="st">ambiental&quot;</span>, <span class="at">limites =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>),</span>
+<span id="cb25-249"><a href="#cb25-249" tabindex="-1"></a>             <span class="at">infra =</span> <span class="fu">para_mapa</span>(em_pontos), <span class="at">campos =</span> campos,</span>
+<span id="cb25-250"><a href="#cb25-250" tabindex="-1"></a>             <span class="at">nota =</span> <span class="st">&quot;Portos e terminais (ANTAQ); plataformas e campos de produção, em roxo (ANP).&quot;</span>)</span>
+<span id="cb25-251"><a href="#cb25-251" tabindex="-1"></a></span>
+<span id="cb25-252"><a href="#cb25-252" tabindex="-1"></a>  <span class="co"># Densidade (poços): nº por célula de RES_DENSIDADE_GRAUS</span></span>
+<span id="cb25-253"><a href="#cb25-253" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">nrow</span>(em_densidade) <span class="sc">&gt;</span> <span class="dv">0</span>) {</span>
+<span id="cb25-254"><a href="#cb25-254" tabindex="-1"></a>    grade_dens <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">rast</span>(terra<span class="sc">::</span><span class="fu">ext</span>(faixa_br), <span class="at">resolution =</span> RES_DENSIDADE_GRAUS,</span>
+<span id="cb25-255"><a href="#cb25-255" tabindex="-1"></a>                              <span class="at">crs =</span> <span class="st">&quot;EPSG:4326&quot;</span>)</span>
+<span id="cb25-256"><a href="#cb25-256" tabindex="-1"></a>    v_dens <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">vect</span>(em_densidade, <span class="at">geom =</span> <span class="fu">c</span>(<span class="st">&quot;lon&quot;</span>, <span class="st">&quot;lat&quot;</span>), <span class="at">crs =</span> <span class="st">&quot;EPSG:4326&quot;</span>)</span>
+<span id="cb25-257"><a href="#cb25-257" tabindex="-1"></a>    densidade <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">rasterize</span>(v_dens, grade_dens, <span class="at">field =</span> <span class="dv">1</span>, <span class="at">fun =</span> <span class="st">&quot;sum&quot;</span>)</span>
+<span id="cb25-258"><a href="#cb25-258" tabindex="-1"></a>    <span class="fu">names</span>(densidade) <span class="ot">&lt;-</span> <span class="st">&quot;n&quot;</span></span>
+<span id="cb25-259"><a href="#cb25-259" tabindex="-1"></a>    terra<span class="sc">::</span><span class="fu">writeRaster</span>(densidade, <span class="fu">file.path</span>(PASTA_RASTER, <span class="st">&quot;densidade_pocos.tif&quot;</span>), <span class="at">overwrite =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb25-260"><a href="#cb25-260" tabindex="-1"></a></span>
+<span id="cb25-261"><a href="#cb25-261" tabindex="-1"></a>    <span class="fu">png</span>(<span class="fu">file.path</span>(PASTA_FIG, <span class="st">&quot;12_densidade_pocos.png&quot;</span>), <span class="at">width =</span> <span class="dv">2400</span>, <span class="at">height =</span> <span class="dv">2600</span>, <span class="at">res =</span> <span class="dv">300</span>)</span>
+<span id="cb25-262"><a href="#cb25-262" tabindex="-1"></a>    terra<span class="sc">::</span><span class="fu">plot</span>(densidade, <span class="at">col =</span> <span class="fu">hcl.colors</span>(<span class="dv">50</span>, <span class="st">&quot;Blues&quot;</span>, <span class="at">rev =</span> <span class="cn">TRUE</span>),</span>
+<span id="cb25-263"><a href="#cb25-263" tabindex="-1"></a>                <span class="at">main =</span> <span class="fu">paste0</span>(<span class="st">&quot;Densidade de &quot;</span>, <span class="fu">tolower</span>(<span class="fu">paste</span>(<span class="fu">rotulo</span>(INFRA_COMO_DENSIDADE), <span class="at">collapse =</span> <span class="st">&quot;, &quot;</span>)),</span>
+<span id="cb25-264"><a href="#cb25-264" tabindex="-1"></a>                              <span class="st">&quot; (nº por célula de &quot;</span>,</span>
+<span id="cb25-265"><a href="#cb25-265" tabindex="-1"></a>                              <span class="fu">format</span>(RES_DENSIDADE_GRAUS, <span class="at">decimal.mark =</span> <span class="st">&quot;,&quot;</span>), <span class="st">&quot;°)&quot;</span>))</span>
+<span id="cb25-266"><a href="#cb25-266" tabindex="-1"></a>    terra<span class="sc">::</span><span class="fu">lines</span>(contorno, <span class="at">col =</span> <span class="st">&quot;grey35&quot;</span>, <span class="at">lwd =</span> <span class="fl">0.4</span>)</span>
+<span id="cb25-267"><a href="#cb25-267" tabindex="-1"></a>    <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.null</span>(campos)) terra<span class="sc">::</span><span class="fu">lines</span>(campos, <span class="at">col =</span> <span class="st">&quot;purple&quot;</span>, <span class="at">lwd =</span> <span class="fl">0.4</span>)</span>
+<span id="cb25-268"><a href="#cb25-268" tabindex="-1"></a>    <span class="fu">dev.off</span>()</span>
+<span id="cb25-269"><a href="#cb25-269" tabindex="-1"></a>  }</span>
+<span id="cb25-270"><a href="#cb25-270" tabindex="-1"></a></span>
+<span id="cb25-271"><a href="#cb25-271" tabindex="-1"></a>  <span class="co"># Recortes regionais: aqui os poços aparecem como pontos pequenos, sem classe</span></span>
+<span id="cb25-272"><a href="#cb25-272" tabindex="-1"></a>  <span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_len</span>(<span class="fu">nrow</span>(REGIOES_ZOOM))) {</span>
+<span id="cb25-273"><a href="#cb25-273" tabindex="-1"></a>    z <span class="ot">&lt;-</span> REGIOES_ZOOM[i, ]</span>
+<span id="cb25-274"><a href="#cb25-274" tabindex="-1"></a>    caixa <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">ext</span>(z<span class="sc">$</span>lon_min, z<span class="sc">$</span>lon_max, z<span class="sc">$</span>lat_min, z<span class="sc">$</span>lat_max)</span>
+<span id="cb25-275"><a href="#cb25-275" tabindex="-1"></a>    dentro <span class="ot">&lt;-</span> <span class="cf">function</span>(d) {</span>
+<span id="cb25-276"><a href="#cb25-276" tabindex="-1"></a>      d[d<span class="sc">$</span>lon <span class="sc">&gt;=</span> z<span class="sc">$</span>lon_min <span class="sc">&amp;</span> d<span class="sc">$</span>lon <span class="sc">&lt;=</span> z<span class="sc">$</span>lon_max <span class="sc">&amp;</span> d<span class="sc">$</span>lat <span class="sc">&gt;=</span> z<span class="sc">$</span>lat_min <span class="sc">&amp;</span> d<span class="sc">$</span>lat <span class="sc">&lt;=</span> z<span class="sc">$</span>lat_max, ]</span>
+<span id="cb25-277"><a href="#cb25-277" tabindex="-1"></a>    }</span>
+<span id="cb25-278"><a href="#cb25-278" tabindex="-1"></a></span>
+<span id="cb25-279"><a href="#cb25-279" tabindex="-1"></a>    <span class="fu">png</span>(<span class="fu">file.path</span>(PASTA_FIG, <span class="fu">paste0</span>(<span class="st">&quot;12_zoom_&quot;</span>, z<span class="sc">$</span>arquivo, <span class="st">&quot;.png&quot;</span>)),</span>
+<span id="cb25-280"><a href="#cb25-280" tabindex="-1"></a>        <span class="at">width =</span> <span class="dv">2600</span>, <span class="at">height =</span> <span class="dv">2400</span>, <span class="at">res =</span> <span class="dv">300</span>)</span>
+<span id="cb25-281"><a href="#cb25-281" tabindex="-1"></a>    terra<span class="sc">::</span><span class="fu">plot</span>(adeq, <span class="at">col =</span> PALETA_ADEQ, <span class="at">range =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>), <span class="at">ext =</span> caixa, <span class="at">main =</span> z<span class="sc">$</span>titulo)</span>
+<span id="cb25-282"><a href="#cb25-282" tabindex="-1"></a>    terra<span class="sc">::</span><span class="fu">lines</span>(contorno, <span class="at">col =</span> <span class="st">&quot;grey35&quot;</span>, <span class="at">lwd =</span> <span class="fl">0.6</span>)</span>
+<span id="cb25-283"><a href="#cb25-283" tabindex="-1"></a>    <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.null</span>(campos)) terra<span class="sc">::</span><span class="fu">lines</span>(campos, <span class="at">col =</span> <span class="st">&quot;purple&quot;</span>, <span class="at">lwd =</span> <span class="fl">0.6</span>)</span>
+<span id="cb25-284"><a href="#cb25-284" tabindex="-1"></a>    d_dens <span class="ot">&lt;-</span> <span class="fu">dentro</span>(em_densidade)</span>
+<span id="cb25-285"><a href="#cb25-285" tabindex="-1"></a>    <span class="fu">points</span>(d_dens<span class="sc">$</span>lon, d_dens<span class="sc">$</span>lat, <span class="at">pch =</span> <span class="dv">20</span>, <span class="at">cex =</span> <span class="fl">0.25</span>, <span class="at">col =</span> <span class="st">&quot;grey30&quot;</span>)</span>
+<span id="cb25-286"><a href="#cb25-286" tabindex="-1"></a>    d_pts <span class="ot">&lt;-</span> <span class="fu">dentro</span>(em_pontos)</span>
+<span id="cb25-287"><a href="#cb25-287" tabindex="-1"></a>    <span class="fu">desenhar_infra</span>(d_pts, <span class="at">cex =</span> <span class="fl">1.1</span>)</span>
+<span id="cb25-288"><a href="#cb25-288" tabindex="-1"></a>    d_reg <span class="ot">&lt;-</span> <span class="fu">dentro</span>(registros_br)</span>
+<span id="cb25-289"><a href="#cb25-289" tabindex="-1"></a>    <span class="fu">points</span>(d_reg<span class="sc">$</span>lon, d_reg<span class="sc">$</span>lat, <span class="at">pch =</span> <span class="dv">8</span>, <span class="at">cex =</span> <span class="fl">0.9</span>, <span class="at">lwd =</span> <span class="fl">1.2</span>)</span>
+<span id="cb25-290"><a href="#cb25-290" tabindex="-1"></a>    <span class="fu">legenda_infra</span>(<span class="fu">unique</span>(d_pts<span class="sc">$</span>tipo), <span class="at">com_registros =</span> <span class="fu">nrow</span>(d_reg) <span class="sc">&gt;</span> <span class="dv">0</span>,</span>
+<span id="cb25-291"><a href="#cb25-291" tabindex="-1"></a>                  <span class="at">com_densidade =</span> <span class="fu">nrow</span>(d_dens) <span class="sc">&gt;</span> <span class="dv">0</span>,</span>
+<span id="cb25-292"><a href="#cb25-292" tabindex="-1"></a>                  <span class="at">com_sem_valor =</span> <span class="fu">anyNA</span>(d_pts<span class="sc">$</span>classe))</span>
+<span id="cb25-293"><a href="#cb25-293" tabindex="-1"></a>    <span class="fu">dev.off</span>()</span>
+<span id="cb25-294"><a href="#cb25-294" tabindex="-1"></a></span>
+<span id="cb25-295"><a href="#cb25-295" tabindex="-1"></a>    <span class="fu">mapa_final</span>(adeq, <span class="fu">paste0</span>(<span class="st">&quot;11_recorte_&quot;</span>, z<span class="sc">$</span>arquivo, <span class="st">&quot;.png&quot;</span>), <span class="st">&quot;Adequabilidade</span><span class="sc">\n</span><span class="st">ambiental&quot;</span>,</span>
+<span id="cb25-296"><a href="#cb25-296" tabindex="-1"></a>               <span class="at">titulo =</span> z<span class="sc">$</span>titulo, <span class="at">limites =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>),</span>
+<span id="cb25-297"><a href="#cb25-297" tabindex="-1"></a>               <span class="at">registros =</span> d_reg, <span class="at">infra =</span> <span class="fu">para_mapa</span>(d_pts),</span>
+<span id="cb25-298"><a href="#cb25-298" tabindex="-1"></a>               <span class="at">pocos =</span> d_dens[, <span class="fu">c</span>(<span class="st">&quot;lon&quot;</span>, <span class="st">&quot;lat&quot;</span>)], <span class="at">campos =</span> campos,</span>
+<span id="cb25-299"><a href="#cb25-299" tabindex="-1"></a>               <span class="at">extensao =</span> <span class="fu">c</span>(z<span class="sc">$</span>lon_min, z<span class="sc">$</span>lon_max, z<span class="sc">$</span>lat_min, z<span class="sc">$</span>lat_max),</span>
+<span id="cb25-300"><a href="#cb25-300" tabindex="-1"></a>               <span class="at">largura =</span> <span class="fl">8.5</span>, <span class="at">altura =</span> <span class="dv">7</span>, <span class="at">posicao_seta =</span> <span class="st">&quot;tl&quot;</span>,</span>
+<span id="cb25-301"><a href="#cb25-301" tabindex="-1"></a>               <span class="at">nota =</span> <span class="st">&quot;Portos e terminais (ANTAQ); plataformas, poços e campos de produção, em roxo (ANP).&quot;</span>)</span>
+<span id="cb25-302"><a href="#cb25-302" tabindex="-1"></a>  }</span>
 <span id="cb25-303"><a href="#cb25-303" tabindex="-1"></a></span>
-<span id="cb25-304"><a href="#cb25-304" tabindex="-1"></a>  celulas <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(<span class="fu">c</span>(adeq, binario, pressao, risco), <span class="at">xy =</span> <span class="cn">TRUE</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb25-305"><a href="#cb25-305" tabindex="-1"></a>  celulas <span class="ot">&lt;-</span> <span class="fu">cbind</span>(celulas, <span class="fu">estado_mais_proximo</span>(celulas<span class="sc">$</span>x, celulas<span class="sc">$</span>y))</span>
-<span id="cb25-306"><a href="#cb25-306" tabindex="-1"></a>  celulas<span class="sc">$</span>alto <span class="ot">&lt;-</span> celulas<span class="sc">$</span>adequado <span class="sc">&amp;</span> celulas<span class="sc">$</span>pressao <span class="sc">&gt;=</span> <span class="fu">exp</span>(<span class="sc">-</span><span class="dv">1</span>)</span>
+<span id="cb25-304"><a href="#cb25-304" tabindex="-1"></a>  <span class="co"># --------------------------------------------------------------------------</span></span>
+<span id="cb25-305"><a href="#cb25-305" tabindex="-1"></a>  <span class="co"># 12.4 – Estados e regiões</span></span>
+<span id="cb25-306"><a href="#cb25-306" tabindex="-1"></a>  <span class="co"># --------------------------------------------------------------------------</span></span>
 <span id="cb25-307"><a href="#cb25-307" tabindex="-1"></a></span>
-<span id="cb25-308"><a href="#cb25-308" tabindex="-1"></a>  resumir_por <span class="ot">&lt;-</span> <span class="cf">function</span>(grupo) {</span>
-<span id="cb25-309"><a href="#cb25-309" tabindex="-1"></a>    out <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">split</span>(celulas, celulas[[grupo]]), <span class="cf">function</span>(g) {</span>
-<span id="cb25-310"><a href="#cb25-310" tabindex="-1"></a>      <span class="fu">data.frame</span>(</span>
-<span id="cb25-311"><a href="#cb25-311" tabindex="-1"></a>        <span class="at">celulas            =</span> <span class="fu">nrow</span>(g),</span>
-<span id="cb25-312"><a href="#cb25-312" tabindex="-1"></a>        <span class="at">adeq_media         =</span> <span class="fu">round</span>(<span class="fu">mean</span>(g<span class="sc">$</span>adequabilidade), <span class="dv">3</span>),</span>
-<span id="cb25-313"><a href="#cb25-313" tabindex="-1"></a>        <span class="at">pct_costa_adequada =</span> <span class="fu">round</span>(<span class="dv">100</span> <span class="sc">*</span> <span class="fu">mean</span>(g<span class="sc">$</span>adequado), <span class="dv">1</span>),</span>
-<span id="cb25-314"><a href="#cb25-314" tabindex="-1"></a>        <span class="at">pressao_media      =</span> <span class="fu">round</span>(<span class="fu">mean</span>(g<span class="sc">$</span>pressao), <span class="dv">3</span>),</span>
-<span id="cb25-315"><a href="#cb25-315" tabindex="-1"></a>        <span class="at">risco_medio        =</span> <span class="fu">round</span>(<span class="fu">mean</span>(g<span class="sc">$</span>risco), <span class="dv">3</span>),</span>
-<span id="cb25-316"><a href="#cb25-316" tabindex="-1"></a>        <span class="at">pct_risco_alto     =</span> <span class="fu">round</span>(<span class="dv">100</span> <span class="sc">*</span> <span class="fu">mean</span>(g<span class="sc">$</span>alto), <span class="dv">1</span>)</span>
-<span id="cb25-317"><a href="#cb25-317" tabindex="-1"></a>      )</span>
-<span id="cb25-318"><a href="#cb25-318" tabindex="-1"></a>    }))</span>
-<span id="cb25-319"><a href="#cb25-319" tabindex="-1"></a>    out <span class="ot">&lt;-</span> <span class="fu">cbind</span>(<span class="fu">setNames</span>(<span class="fu">data.frame</span>(<span class="fu">rownames</span>(out)), grupo), out)</span>
-<span id="cb25-320"><a href="#cb25-320" tabindex="-1"></a>    out[<span class="fu">order</span>(<span class="sc">-</span>out<span class="sc">$</span>risco_medio), ]</span>
-<span id="cb25-321"><a href="#cb25-321" tabindex="-1"></a>  }</span>
-<span id="cb25-322"><a href="#cb25-322" tabindex="-1"></a></span>
-<span id="cb25-323"><a href="#cb25-323" tabindex="-1"></a>  por_estado <span class="ot">&lt;-</span> <span class="fu">resumir_por</span>(<span class="st">&quot;uf&quot;</span>)</span>
-<span id="cb25-324"><a href="#cb25-324" tabindex="-1"></a>  por_regiao <span class="ot">&lt;-</span> <span class="fu">resumir_por</span>(<span class="st">&quot;regiao&quot;</span>)</span>
-<span id="cb25-325"><a href="#cb25-325" tabindex="-1"></a>  <span class="fu">write.csv</span>(por_estado, <span class="fu">file.path</span>(PASTA_TAB, <span class="st">&quot;12_risco_por_estado.csv&quot;</span>), <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb25-326"><a href="#cb25-326" tabindex="-1"></a>  <span class="fu">write.csv</span>(por_regiao, <span class="fu">file.path</span>(PASTA_TAB, <span class="st">&quot;12_risco_por_regiao.csv&quot;</span>), <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb25-327"><a href="#cb25-327" tabindex="-1"></a>  <span class="fu">print</span>(por_estado)</span>
-<span id="cb25-328"><a href="#cb25-328" tabindex="-1"></a>  <span class="fu">print</span>(por_regiao)</span>
-<span id="cb25-329"><a href="#cb25-329" tabindex="-1"></a></span>
-<span id="cb25-330"><a href="#cb25-330" tabindex="-1"></a>  <span class="fu">png</span>(<span class="fu">file.path</span>(PASTA_FIG, <span class="st">&quot;12_risco_por_estado.png&quot;</span>), <span class="at">width =</span> <span class="dv">2400</span>, <span class="at">height =</span> <span class="dv">1800</span>, <span class="at">res =</span> <span class="dv">300</span>)</span>
-<span id="cb25-331"><a href="#cb25-331" tabindex="-1"></a>  <span class="fu">par</span>(<span class="at">mar =</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">4</span>, <span class="dv">3</span>, <span class="dv">1</span>))</span>
-<span id="cb25-332"><a href="#cb25-332" tabindex="-1"></a>  <span class="fu">barplot</span>(por_estado<span class="sc">$</span>risco_medio, <span class="at">names.arg =</span> por_estado<span class="sc">$</span>uf, <span class="at">las =</span> <span class="dv">2</span>,</span>
-<span id="cb25-333"><a href="#cb25-333" tabindex="-1"></a>          <span class="at">col =</span> <span class="st">&quot;firebrick&quot;</span>, <span class="at">ylab =</span> <span class="st">&quot;Risco médio (adequabilidade × pressão)&quot;</span>,</span>
-<span id="cb25-334"><a href="#cb25-334" tabindex="-1"></a>          <span class="at">main =</span> <span class="st">&quot;Risco médio na faixa costeira por estado&quot;</span>)</span>
-<span id="cb25-335"><a href="#cb25-335" tabindex="-1"></a>  <span class="fu">dev.off</span>()</span>
-<span id="cb25-336"><a href="#cb25-336" tabindex="-1"></a>}</span></code></pre></div>
+<span id="cb25-308"><a href="#cb25-308" tabindex="-1"></a>  celulas <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(<span class="fu">c</span>(adeq, binario, pressao, risco), <span class="at">xy =</span> <span class="cn">TRUE</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb25-309"><a href="#cb25-309" tabindex="-1"></a>  celulas <span class="ot">&lt;-</span> <span class="fu">cbind</span>(celulas, <span class="fu">estado_mais_proximo</span>(celulas<span class="sc">$</span>x, celulas<span class="sc">$</span>y))</span>
+<span id="cb25-310"><a href="#cb25-310" tabindex="-1"></a>  celulas<span class="sc">$</span>alto <span class="ot">&lt;-</span> celulas<span class="sc">$</span>adequado <span class="sc">&amp;</span> celulas<span class="sc">$</span>pressao <span class="sc">&gt;=</span> <span class="fu">exp</span>(<span class="sc">-</span><span class="dv">1</span>)</span>
+<span id="cb25-311"><a href="#cb25-311" tabindex="-1"></a></span>
+<span id="cb25-312"><a href="#cb25-312" tabindex="-1"></a>  resumir_por <span class="ot">&lt;-</span> <span class="cf">function</span>(grupo) {</span>
+<span id="cb25-313"><a href="#cb25-313" tabindex="-1"></a>    out <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">split</span>(celulas, celulas[[grupo]]), <span class="cf">function</span>(g) {</span>
+<span id="cb25-314"><a href="#cb25-314" tabindex="-1"></a>      <span class="fu">data.frame</span>(</span>
+<span id="cb25-315"><a href="#cb25-315" tabindex="-1"></a>        <span class="at">celulas            =</span> <span class="fu">nrow</span>(g),</span>
+<span id="cb25-316"><a href="#cb25-316" tabindex="-1"></a>        <span class="at">adeq_media         =</span> <span class="fu">round</span>(<span class="fu">mean</span>(g<span class="sc">$</span>adequabilidade), <span class="dv">3</span>),</span>
+<span id="cb25-317"><a href="#cb25-317" tabindex="-1"></a>        <span class="at">pct_costa_adequada =</span> <span class="fu">round</span>(<span class="dv">100</span> <span class="sc">*</span> <span class="fu">mean</span>(g<span class="sc">$</span>adequado), <span class="dv">1</span>),</span>
+<span id="cb25-318"><a href="#cb25-318" tabindex="-1"></a>        <span class="at">pressao_media      =</span> <span class="fu">round</span>(<span class="fu">mean</span>(g<span class="sc">$</span>pressao), <span class="dv">3</span>),</span>
+<span id="cb25-319"><a href="#cb25-319" tabindex="-1"></a>        <span class="at">risco_medio        =</span> <span class="fu">round</span>(<span class="fu">mean</span>(g<span class="sc">$</span>risco), <span class="dv">3</span>),</span>
+<span id="cb25-320"><a href="#cb25-320" tabindex="-1"></a>        <span class="at">pct_risco_alto     =</span> <span class="fu">round</span>(<span class="dv">100</span> <span class="sc">*</span> <span class="fu">mean</span>(g<span class="sc">$</span>alto), <span class="dv">1</span>)</span>
+<span id="cb25-321"><a href="#cb25-321" tabindex="-1"></a>      )</span>
+<span id="cb25-322"><a href="#cb25-322" tabindex="-1"></a>    }))</span>
+<span id="cb25-323"><a href="#cb25-323" tabindex="-1"></a>    out <span class="ot">&lt;-</span> <span class="fu">cbind</span>(<span class="fu">setNames</span>(<span class="fu">data.frame</span>(<span class="fu">rownames</span>(out)), grupo), out)</span>
+<span id="cb25-324"><a href="#cb25-324" tabindex="-1"></a>    out[<span class="fu">order</span>(<span class="sc">-</span>out<span class="sc">$</span>risco_medio), ]</span>
+<span id="cb25-325"><a href="#cb25-325" tabindex="-1"></a>  }</span>
+<span id="cb25-326"><a href="#cb25-326" tabindex="-1"></a></span>
+<span id="cb25-327"><a href="#cb25-327" tabindex="-1"></a>  por_estado <span class="ot">&lt;-</span> <span class="fu">resumir_por</span>(<span class="st">&quot;uf&quot;</span>)</span>
+<span id="cb25-328"><a href="#cb25-328" tabindex="-1"></a>  por_regiao <span class="ot">&lt;-</span> <span class="fu">resumir_por</span>(<span class="st">&quot;regiao&quot;</span>)</span>
+<span id="cb25-329"><a href="#cb25-329" tabindex="-1"></a>  <span class="fu">write.csv</span>(por_estado, <span class="fu">file.path</span>(PASTA_TAB, <span class="st">&quot;12_risco_por_estado.csv&quot;</span>), <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb25-330"><a href="#cb25-330" tabindex="-1"></a>  <span class="fu">write.csv</span>(por_regiao, <span class="fu">file.path</span>(PASTA_TAB, <span class="st">&quot;12_risco_por_regiao.csv&quot;</span>), <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb25-331"><a href="#cb25-331" tabindex="-1"></a>  <span class="fu">print</span>(por_estado)</span>
+<span id="cb25-332"><a href="#cb25-332" tabindex="-1"></a>  <span class="fu">print</span>(por_regiao)</span>
+<span id="cb25-333"><a href="#cb25-333" tabindex="-1"></a></span>
+<span id="cb25-334"><a href="#cb25-334" tabindex="-1"></a>  <span class="fu">png</span>(<span class="fu">file.path</span>(PASTA_FIG, <span class="st">&quot;12_risco_por_estado.png&quot;</span>), <span class="at">width =</span> <span class="dv">2400</span>, <span class="at">height =</span> <span class="dv">1800</span>, <span class="at">res =</span> <span class="dv">300</span>)</span>
+<span id="cb25-335"><a href="#cb25-335" tabindex="-1"></a>  <span class="fu">par</span>(<span class="at">mar =</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">4</span>, <span class="dv">3</span>, <span class="dv">1</span>))</span>
+<span id="cb25-336"><a href="#cb25-336" tabindex="-1"></a>  <span class="fu">barplot</span>(por_estado<span class="sc">$</span>risco_medio, <span class="at">names.arg =</span> por_estado<span class="sc">$</span>uf, <span class="at">las =</span> <span class="dv">2</span>,</span>
+<span id="cb25-337"><a href="#cb25-337" tabindex="-1"></a>          <span class="at">col =</span> <span class="st">&quot;firebrick&quot;</span>, <span class="at">ylab =</span> <span class="st">&quot;Risco médio (adequabilidade × pressão)&quot;</span>,</span>
+<span id="cb25-338"><a href="#cb25-338" tabindex="-1"></a>          <span class="at">main =</span> <span class="st">&quot;Risco médio na faixa costeira por estado&quot;</span>)</span>
+<span id="cb25-339"><a href="#cb25-339" tabindex="-1"></a>  <span class="fu">dev.off</span>()</span>
+<span id="cb25-340"><a href="#cb25-340" tabindex="-1"></a>}</span></code></pre></div>
 </div>
 <div id="módulo-12b-manguezais" class="section level2">
 <h2>14. Módulo 12B – Manguezais</h2>
@@ -4555,8 +4560,8 @@ em relação ao presente e a MESS de cada cenário.</p>
 <span id="cb27-111"><a href="#cb27-111" tabindex="-1"></a></span>
 <span id="cb27-112"><a href="#cb27-112" tabindex="-1"></a>    <span class="co"># Infraestruturas em área adequada: hoje × futuro, com as mesmas regras do</span></span>
 <span id="cb27-113"><a href="#cb27-113" tabindex="-1"></a>    <span class="co"># Módulo 12: maior adequabilidade da faixa costeira num raio de</span></span>
-<span id="cb27-114"><a href="#cb27-114" tabindex="-1"></a>    <span class="co"># BUFFER_INFRA_KM; em mar aberto (sem faixa costeira nesse raio), a</span></span>
-<span id="cb27-115"><a href="#cb27-115" tabindex="-1"></a>    <span class="co"># adequabilidade no próprio ponto, lida do mapa do oceano do cenário.</span></span>
+<span id="cb27-114"><a href="#cb27-114" tabindex="-1"></a>    <span class="co"># BUFFER_INFRA_KM. As de mar aberto (sem faixa costeira nesse raio) não</span></span>
+<span id="cb27-115"><a href="#cb27-115" tabindex="-1"></a>    <span class="co"># contam como adequadas; as colunas mar_aberto_* são só informação.</span></span>
 <span id="cb27-116"><a href="#cb27-116" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">exists</span>(<span class="st">&quot;v_infra_buf&quot;</span>)) {</span>
 <span id="cb27-117"><a href="#cb27-117" tabindex="-1"></a>      a_fut <span class="ot">&lt;-</span> terra<span class="sc">::</span><span class="fu">extract</span>(adeq_fut, v_infra_buf, <span class="at">fun =</span> max, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)[, <span class="dv">2</span>]</span>
 <span id="cb27-118"><a href="#cb27-118" tabindex="-1"></a>      a_fut[<span class="sc">!</span><span class="fu">is.finite</span>(a_fut)] <span class="ot">&lt;-</span> <span class="cn">NA</span></span>
@@ -4572,8 +4577,8 @@ em relação ao presente e a MESS de cada cenário.</p>
 <span id="cb27-128"><a href="#cb27-128" tabindex="-1"></a>      infra_futuro[[rotulo_fut]] <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
 <span id="cb27-129"><a href="#cb27-129" tabindex="-1"></a>        <span class="at">cenario =</span> cen, <span class="at">decada =</span> dec,</span>
 <span id="cb27-130"><a href="#cb27-130" tabindex="-1"></a>        <span class="at">tipo =</span> <span class="fu">names</span>(<span class="fu">table</span>(tipo_cv)),</span>
-<span id="cb27-131"><a href="#cb27-131" tabindex="-1"></a>        <span class="at">adequadas_hoje =</span> <span class="fu">as.vector</span>(<span class="fu">tapply</span>(hoje_ok[com_valor], tipo_cv, sum)),</span>
-<span id="cb27-132"><a href="#cb27-132" tabindex="-1"></a>        <span class="at">adequadas_futuro =</span> <span class="fu">as.vector</span>(<span class="fu">tapply</span>(fut_ok[com_valor], tipo_cv, sum)),</span>
+<span id="cb27-131"><a href="#cb27-131" tabindex="-1"></a>        <span class="at">adequadas_hoje =</span> <span class="fu">as.vector</span>(<span class="fu">tapply</span>((hoje_ok <span class="sc">&amp;</span> <span class="sc">!</span>mar_aberto)[com_valor], tipo_cv, sum)),</span>
+<span id="cb27-132"><a href="#cb27-132" tabindex="-1"></a>        <span class="at">adequadas_futuro =</span> <span class="fu">as.vector</span>(<span class="fu">tapply</span>((fut_ok <span class="sc">&amp;</span> <span class="sc">!</span>mar_aberto)[com_valor], tipo_cv, sum)),</span>
 <span id="cb27-133"><a href="#cb27-133" tabindex="-1"></a>        <span class="at">mar_aberto_adequadas_hoje =</span> <span class="fu">as.vector</span>(<span class="fu">tapply</span>((hoje_ok <span class="sc">&amp;</span> mar_aberto)[com_valor], tipo_cv, sum)),</span>
 <span id="cb27-134"><a href="#cb27-134" tabindex="-1"></a>        <span class="at">mar_aberto_adequadas_futuro =</span> <span class="fu">as.vector</span>(<span class="fu">tapply</span>((fut_ok <span class="sc">&amp;</span> mar_aberto)[com_valor], tipo_cv, sum)),</span>
 <span id="cb27-135"><a href="#cb27-135" tabindex="-1"></a>        <span class="at">total_com_valor =</span> <span class="fu">as.vector</span>(<span class="fu">table</span>(tipo_cv))</span>

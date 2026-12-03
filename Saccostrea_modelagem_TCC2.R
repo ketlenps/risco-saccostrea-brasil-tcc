@@ -2586,6 +2586,10 @@ if (RODAR_RISCO && !is.null(distancias)) {
     d$origem <- ifelse(is.na(d$adeq_costa), "local (mar aberto)", "faixa costeira")
     d$pressao <- pressao_no_ponto(pts)
     d$classe <- classificar_risco(d$adeq_usada, d$pressao, limiar_global)
+    # Mar aberto (sem faixa costeira em BUFFER_INFRA_KM): risco baixo, porque a
+    # ostra vive no entremarés e ali não há costa. A adequabilidade do ponto
+    # (adeq_local) fica na tabela só como informação.
+    d$classe[d$origem == "local (mar aberto)" & !is.na(d$adeq_usada)] <- "Baixo"
     d <- cbind(d, estado_mais_proximo(d$lon, d$lat))
     d$tipo <- tipo
     tabela_infra[[tipo]] <- d
@@ -3013,8 +3017,8 @@ if (RODAR_CLIMA) {
 
     # Infraestruturas em área adequada: hoje × futuro, com as mesmas regras do
     # Módulo 12: maior adequabilidade da faixa costeira num raio de
-    # BUFFER_INFRA_KM; em mar aberto (sem faixa costeira nesse raio), a
-    # adequabilidade no próprio ponto, lida do mapa do oceano do cenário.
+    # BUFFER_INFRA_KM. As de mar aberto (sem faixa costeira nesse raio) não
+    # contam como adequadas; as colunas mar_aberto_* são só informação.
     if (exists("v_infra_buf")) {
       a_fut <- terra::extract(adeq_fut, v_infra_buf, fun = max, na.rm = TRUE)[, 2]
       a_fut[!is.finite(a_fut)] <- NA
@@ -3030,8 +3034,8 @@ if (RODAR_CLIMA) {
       infra_futuro[[rotulo_fut]] <- data.frame(
         cenario = cen, decada = dec,
         tipo = names(table(tipo_cv)),
-        adequadas_hoje = as.vector(tapply(hoje_ok[com_valor], tipo_cv, sum)),
-        adequadas_futuro = as.vector(tapply(fut_ok[com_valor], tipo_cv, sum)),
+        adequadas_hoje = as.vector(tapply((hoje_ok & !mar_aberto)[com_valor], tipo_cv, sum)),
+        adequadas_futuro = as.vector(tapply((fut_ok & !mar_aberto)[com_valor], tipo_cv, sum)),
         mar_aberto_adequadas_hoje = as.vector(tapply((hoje_ok & mar_aberto)[com_valor], tipo_cv, sum)),
         mar_aberto_adequadas_futuro = as.vector(tapply((fut_ok & mar_aberto)[com_valor], tipo_cv, sum)),
         total_com_valor = as.vector(table(tipo_cv))
