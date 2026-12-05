@@ -4,7 +4,7 @@ Este repositório é o material suplementar do Trabalho de Conclusão de Curso I
 
 O trabalho é intitulado **"Análise do risco de introdução da ostra exótica invasora *Saccostrea cucullata* em áreas costeiras ligadas à indústria de óleo e gás na costa brasileira"**.
 
-**O código explicado, módulo por módulo, está na página: https://ketlenps.github.io/risco-saccostrea-brasil-tcc/**
+**O código explicado, módulo por módulo, está na página: https://ketlenps.github.io/sdm-saccostrea-brasil/*
 
 ## Sobre o trabalho
 
